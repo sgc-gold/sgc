@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createHash,randomBytes} from 'node:crypto';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
@@ -19,22 +20,24 @@ function request(path,{agent=iphone,binding={admit:async()=>true},cookie}={}) {
 
 async function runLoginPage(response,{standalone=false,displayMode=false,blocked=false}={}) {
   const html=await response.text();
-  const [,nonce,script]=html.match(/<script nonce="([^"]+)">([\s\S]+)<\/script>/);
-  assert.ok(response.headers.get('content-security-policy').includes(`script-src 'nonce-${nonce}'`));
+  const inline=html.match(/<script nonce="([^"]+)">([\s\S]+)<\/script>/);
+  const script=inline ? inline[2] : readFileSync(new URL('../image/portal-auth/portal-home-screen-login.js',import.meta.url),'utf8');
+  assert.ok(response.headers.get('content-security-policy').includes(inline ? `script-src 'nonce-${inline[1]}'` : "script-src 'self'"));
   assert.match(response.headers.get('cache-control'),/no-store/);
-  const [,path,autoStart]=html.match(/<a id="login" href="([^"]+)"( data-auto-start)?>/);
+  const [,path,autoStart]=html.match(/<a (?:id="login"|class="system-card signed-out-login") href="([^"]+)"(?: data-home-screen-login)?( data-auto-start)?>/);
   const href=new URL(path.replaceAll('&amp;','&'),ORIGIN).href;
-  const browser={opened:[],replaced:[],prevented:false,popup:{opener:{}}};
-  const context={
-    document:{getElementById:()=>({
+  const browser={opened:[],replaced:[],prevented:false,popup:{opener:{},closed:false}};
+  const link=()=>({
       href,
       hasAttribute:()=>!!autoStart,
       addEventListener:(type,listener)=>{
         assert.equal(type,'click');
         browser.click=()=>listener({preventDefault:()=>{browser.prevented=true;}});
       },
-    })},
-    navigator:{standalone},
+  });
+  const context={
+    document:{getElementById:link,querySelector:link},
+    navigator:{standalone,userAgent:iphone},
     matchMedia:()=>({matches:displayMode}),
     location:{replace:url=>browser.replaced.push(url)},
     window:{open:(url,target)=>{
@@ -49,6 +52,7 @@ async function runLoginPage(response,{standalone=false,displayMode=false,blocked
 test('home screen login waits for a tap and opens the same-origin start URL',async()=>{
   const entry=await request('/news.html?tab=company');
   assert.equal(entry.status,303);
+  assert.equal(new URL(entry.headers.get('location'),ORIGIN).pathname,'/auth/sign-in');
   const page=await runLoginPage(await request(entry.headers.get('location')),{standalone:true});
   assert.deepEqual(page.replaced,[]);
   assert.deepEqual(page.opened,[]);
@@ -56,6 +60,7 @@ test('home screen login waits for a tap and opens the same-origin start URL',asy
   assert.deepEqual(clicked.opened,[{url:page.href,target:'_blank'}]);
   assert.equal(clicked.prevented,true);
   assert.equal(clicked.popup.opener,null);
+  assert.equal(page.click().opened.length,1);
 
   const authStart=await request(page.href);
   assert.equal(authStart.status,303);
@@ -64,6 +69,15 @@ test('home screen login waits for a tap and opens the same-origin start URL',asy
   assert.equal(destination.searchParams.get('app'),'internal-portal');
   assert.equal(destination.searchParams.get('return'),'/news.html?tab=company');
   assert.match(authStart.headers.get('set-cookie'),/__Host-sgc_appflow=.+; HttpOnly; Secure; SameSite=Lax/);
+});
+
+test('direct desktop visits show the branded sign-in page before starting authorization',async()=>{
+  const entry=await request('/',{agent:'Edge'});
+  const page=await runLoginPage(await request(entry.headers.get('location'),{agent:'Edge'}));
+  assert.match(page.html,/SGC 社内ポータル/);
+  assert.match(page.html,/portal-auth\/portal.css/);
+  assert.deepEqual(page.replaced,[]);
+  assert.equal((await request(page.href,{agent:'Edge'})).status,303);
 });
 
 test('browser login continues automatically and a blocked popup leaves the sign-in link usable',async()=>{

@@ -4,11 +4,15 @@
   "clientSha256": "08bf6f0f14a676d17590e273f0340d0aebb80ac912ce32c6bcb8d96de0f76d20",
   "files": {
     "functions/_middleware.js": "e914b7b2d416ae95a57f5db4094780ba89419c265e9d9c7376cb9d7bae2a07c6",
-    "lib/internal-sso.mjs": "feed949d3450d3e618cf303f8efb876d116996538208a844b9899eb487080b40",
+    "lib/internal-sso.mjs": "983ee6c89812ee1cfecc2478fb622a0da3bd5815c27ca15987df27d5d76a5f83",
     "lib/sgc-sso-client.mjs": "08bf6f0f14a676d17590e273f0340d0aebb80ac912ce32c6bcb8d96de0f76d20",
     "sw.js": "b2b666ceb05c802dc003b9385a1d716beed112bc9676b853b2fad81f4fcbd64e",
     "index.html": "78791494b18cb66d566d82eeaf569e51f6422b33705408dfa5c1f7a68ed626f1",
     "wrangler.toml": "0c6caceacab20375e3052c35cc5548cc7d6fd04135a61e341968569335c77061",
-    "image/line-works-app-icon.svg": "dcf2ffaf8303f11109bbb03092b712532fd306467a81290c6d6370ec48033435"
+    "image/line-works-app-icon.svg": "dcf2ffaf8303f11109bbb03092b712532fd306467a81290c6d6370ec48033435",
+    "lib/sign-in-view.mjs": "16a4cc25502906b453bb461c2c5f7dfd713c4882d8c0650d66e4780878ec8129",
+    "image/portal-auth/portal.css": "66cfdfc191bcc999045f7b8cbe00a485b8330f7adddee9729eec454a14431451",
+    "image/portal-auth/company-logo.jpg": "49d5f089aad1416f28bd540e54bccbc22cff7e3241a83b121f45c0e5664b93d9",
+    "image/portal-auth/portal-home-screen-login.js": "7b77a36561f077a4c8134c08c488fba762a92d8018e6448c0b001d2baeccd545"
   }
 }
