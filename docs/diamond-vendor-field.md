@@ -23,6 +23,6 @@
 
 取込時は `color` に元表記、`colorType` に元データで決めた区分を記録する。`UNDER N` と `UNDER S` は元データで `ALPHA` に設定する。検索は記録された区分に従う。検索と診断は `diamond-fancy-color.js` の同じ分類を使う。出品元の略号と追加表記は、根拠を確認してから市場別辞書に登録する。
 
-Gradeの検索順は FAINT、VERY LIGHT、LIGHT、FANCY LIGHT、FANCY、FANCY INTENSE、FANCY VIVID、FANCY DARK、FANCY DEEP。Grade指定なしはGrade保留も対象にする。色相の初期値は「主色のみ」。スペース区切りの複合色は末尾の基本色を主色とし、ハイフン直結の基本色ペアは「修飾色・複合色も含む」で検索できる。TREATEDチェック時は元表記に処理色の明記がある行を対象にする。記載なしの色の起源は不明。
+Gradeの検索順は FAINT、VERY LIGHT、LIGHT、FANCY LIGHT、FANCY、FANCY INTENSE、FANCY VIVID、FANCY DARK、FANCY DEEP。初期表示とクリア後は「個別」で、選択がない場合はGrade保留も対象にする。色相の初期値は「主色のみ」。スペース区切りの複合色は末尾の基本色を主色とし、「複合色も含む」では修飾色やハイフン直結の基本色ペアも検索できる。色相が未選択なら色相で絞り込まない。TREATEDチェック時は元表記に処理色の明記がある行を対象にする。記載なしの色の起源は不明。
 
 `node tools/audit-diamond-fancy-color.cjs` で年・業者・元表記ごとの分類案と件数を取得できる。`alpha-boundary` はFANCY区分に残っている `UNDER N/S` を表す。別の取込データを調べる場合は年別JSONのあるディレクトリを第1引数に指定する。
