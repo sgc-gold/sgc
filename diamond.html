@@ -1198,6 +1198,7 @@ select {
 
 </div><!-- /page-wrap -->
 
+<script src="diamond-fluorescence.js"></script>
 <script>
 /* ════════════════════════════════════════
    CONSTANTS
@@ -1222,7 +1223,7 @@ const ALPHA_COLOR_ZONES = [
 const CLARITY_ORDER = ["FL","IF","VVS1","VVS2","VS1","VS2","SI1","SI2","I1","I2","I3"];
 const CLARITY_RAPA  = ["IF","VVS1","VVS2","VS1","VS2","SI1","SI2","SI3","I1","I2","I3"];
 const CUT_RANK      = { EX:1, VG:2, GD:3, FR:4, PR:5 };
-const FLUO_ORDER    = ["N","F","MB","SB","VSB"];
+const { steps: FLUO_ORDER, getVendor, indexRanks, getRange: getFluorescenceRange } = DiamondFluorescence;
 const CARAT_THRESHOLDS = [0,0.1,0.2,0.25,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1,1.5,2,3,5];
 const fancyGrades = ["FAINT","VERY LIGHT","LIGHT","FANCY LIGHT","FANCY","FANCY INTENSE","FANCY VIVID","FANCY DEEP","FANCY DARK"];
 const fancyTones  = ["YELLOW","PINK","BLUE","GREEN","BROWN","ORANGE","PURPLE","RED","GRAY","BLACK"];
@@ -1241,11 +1242,10 @@ const RATE_URL      = DATA_BASE + "exchange_rate.json";
    STATE
 ════════════════════════════════════════ */
 let diamondData    = [];
+let fluorescenceRanks = new Uint8Array();
 let rapaData       = [];
 let usdJpy         = 150;
 const vendorLabels = { NJ: "NJ", MONOBANK: "ものばんく" };
-// vendor がない既存レコードは NJ のデータ。
-function getVendor(d) { return d.vendor || "NJ"; }
 
 /* ════════════════════════════════════════
    HELPERS
@@ -1253,6 +1253,10 @@ function getVendor(d) { return d.vendor || "NJ"; }
 function syncToValue(fromId, toId) {
   document.getElementById(toId).value = document.getElementById(fromId).value;
 }
+document.getElementById("maxFluoSelect").addEventListener("change", function() {
+  const min = document.getElementById("minFluoSelect");
+  if (this.selectedIndex > 0 && min.selectedIndex > this.selectedIndex) min.value = this.value;
+});
 function getCutGrade(value) {
   if (!value) return null;
   const str = value.toUpperCase();
@@ -1334,7 +1338,9 @@ async function loadNJData() {
           .catch(() => [])
       )
     );
-    diamondData = results.flat();
+    const rows = results.flat();
+    fluorescenceRanks = indexRanks(rows);
+    diamondData = rows;
     populateNJFilters();
   } catch(e) { console.warn("NJデータ読み込み失敗", e); }
 }
@@ -1957,9 +1963,11 @@ function runSearch() {
     const maxCut       = document.getElementById("maxCutSelect").value;
     const minFluo      = document.getElementById("minFluoSelect").value;
     const maxFluo      = document.getElementById("maxFluoSelect").value;
+    const fluoRange    = getFluorescenceRange(minFluo, maxFluo);
     const activeColorType = document.querySelector('.ctog-btn.active')?.dataset.type || "all";
+    const needsColorText = fromColorVal || toColorVal || fancyGrade || fancyTone || treatedOnly || faintOnly;
 
-    const results = diamondData.filter(d => {
+    const results = diamondData.filter((d, index) => {
       if (vendorVal && getVendor(d) !== vendorVal) return false;
       const c = parseFloat(d.carat) || 0;
       if (c < minC || c > maxC) return false;
@@ -1981,19 +1989,15 @@ function runSearch() {
         if (minCut && CUT_RANK[res.base] < CUT_RANK[minCut]) return false;
         if (maxCut && CUT_RANK[res.base] > CUT_RANK[maxCut]) return false;
       }
-      if (minFluo || maxFluo) {
-        const fi = FLUO_ORDER.indexOf(d.fluorescence);
-        const lo = minFluo ? FLUO_ORDER.indexOf(minFluo) : -1;
-        const hi = maxFluo ? FLUO_ORDER.indexOf(maxFluo) : FLUO_ORDER.length;
-        if (fi === -1) return false;
-        if (lo !== -1 && fi < lo) return false;
-        if (hi !== FLUO_ORDER.length && fi > hi) return false;
+      if (fluoRange) {
+        const rank = fluorescenceRanks[index];
+        if (rank < fluoRange[0] || rank > fluoRange[1]) return false;
       }
       if (keyword) {
         const fields = [d.carat,d.color,d.clarity,d.cut,d.fluorescence,d.notes].join(" ").toLowerCase();
         if (!keyword.split(" ").every(k => fields.includes(k))) return false;
       }
-      const colorUpper = (d.color || "").toUpperCase();
+      const colorUpper = needsColorText ? (d.color || "").toUpperCase() : "";
       const isFancy = d.colorType === "FANCY";
       const isAlpha = d.colorType === "ALPHA";
       if (activeColorType === "alpha" && !isAlpha) return false;
@@ -2040,7 +2044,7 @@ function runSearch() {
           <td>${d.color||""}</td>
           <td>${d.clarity||""}</td>
           <td>${d.cut||""}</td>
-          <td>${d.fluorescence||""}</td>
+          <td></td>
           <td>${d.shape||""}</td>
           <td>${(+d.carat).toFixed(3)||""}</td>
           <td class="priceCell">${(+d.pricePerCarat).toLocaleString()||""}</td>
@@ -2049,6 +2053,7 @@ function runSearch() {
           <td>${vendorLabels[getVendor(d)] || getVendor(d)}</td>
           <td><span class="detail-toggle">詳細</span></td>
         `;
+        row.cells[4].textContent = d.fluorescence ?? "";
         tbody.appendChild(row);
         const detailRow = document.createElement("tr");
         detailRow.classList.add("detailsRow");
