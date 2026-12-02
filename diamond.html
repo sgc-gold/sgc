@@ -948,6 +948,7 @@ select {
       </div>
         <details id="fancyChart" class="fancy-chart" open hidden>
           <summary>グレード概念図</summary>
+          <p id="fancyChartHint" class="fancy-chart-note" hidden>図のグレードを押すと、選択・解除できます。</p>
           <div class="fancy-chart-axes">
             <div class="fancy-axis-labels axis-vertical"><span>明</span><span>明度</span><span>暗</span></div>
             <div id="fancyPlot" class="fancy-plot" role="group" aria-label="明度と彩度によるGradeの位置">
@@ -2017,6 +2018,7 @@ const fancyControls = (() => {
   const hueModes = document.querySelectorAll("#fancyHueModes button");
   const summary = document.getElementById("fancySelection");
   const chart = document.getElementById("fancyChart");
+  const chartHint = document.getElementById("fancyChartHint");
   let mode = "any";
   let includeModifiers = false;
   let choices = new Set();
@@ -2047,6 +2049,7 @@ const fancyControls = (() => {
     const selected = selectedIds();
     range.hidden = mode !== "range";
     individual.hidden = mode !== "individual";
+    chartHint.hidden = mode !== "individual";
     modes.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === mode)));
     hueModes.forEach(button => button.setAttribute("aria-pressed",
       String((button.dataset.hueMode === "inclusive") === includeModifiers)));
