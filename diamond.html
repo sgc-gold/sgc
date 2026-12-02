@@ -233,7 +233,70 @@ select {
 .ctog-btn:hover { background: var(--cream-dk); color: var(--ink); }
 .ctog-btn.active { background: var(--green); color: var(--white); }
 .color-forms-wrap { display: flex; flex-direction: column; gap: 5px; }
-.alpha-form, .fancy-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.alpha-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.alpha-form[hidden], .fancy-layout[hidden], .fancy-layout [hidden], .fancy-chart[hidden] { display: none; }
+
+.fancy-layout {
+  border-top: 1px solid var(--border);
+  margin-top: 16px; padding-top: 14px; font-size: 14px;
+}
+.fancy-filters { display: grid; gap: 9px; min-width: 0; }
+.fancy-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fancy-filters select { min-height: 44px; min-width: 0; max-width: 100%; font-size: 14px; }
+.fancy-pick, .fancy-choice {
+  min-height: 44px; padding: 5px 10px; background: var(--white); color: var(--ink);
+  border: 1px solid var(--border-ui); border-radius: 5px; font: inherit; cursor: pointer;
+}
+.fancy-pick[aria-pressed="true"], .fancy-choice:has(input:checked) {
+  background: #E8EFE8; box-shadow: inset 0 0 0 1px var(--green); border-color: var(--green);
+  font-weight: 600;
+}
+.fancy-pick:focus-visible, .fancy-choice:focus-within, .fancy-chart-cell:focus-visible,
+.fancy-chart summary:focus-visible { outline: 2px solid var(--dn); outline-offset: 2px; }
+.fancy-individual { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.fancy-choice { display: flex; align-items: center; gap: 7px; font-size: 12px; line-height: 1.2; }
+.fancy-choice input, .fancy-treated input { accent-color: var(--green); flex-shrink: 0; }
+.fancy-treated { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.fancy-selection, .fancy-warning { font-size: 13px; }
+.fancy-selection { color: var(--ink-soft); }
+.fancy-warning { color: var(--ink); background: var(--cream); padding: 8px; }
+.fancy-warning .fancy-pick { margin-top: 4px; }
+.fancy-chart { border-left: 1px solid var(--border-ui); padding-left: 16px; min-width: 0; }
+.fancy-chart summary { min-height: 44px; cursor: pointer; font-weight: 600; padding: 9px 0; }
+.fancy-chart-axes { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); }
+.fancy-axis-labels { display: flex; justify-content: space-between; color: var(--ink-soft); font-size: 12px; }
+.fancy-axis-labels.axis-vertical { flex-direction: column; align-items: center; }
+.fancy-axis-labels.axis-horizontal { grid-column: 2; border-top: 1px solid var(--ink-soft); }
+.fancy-plot { position: relative; height: 300px; border-left: 1px solid var(--ink-soft); background: #FBFAF6; }
+.fancy-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fancy-chart-cell {
+  position: absolute; min-height: 44px; display: grid; place-items: center; padding: 3px;
+  border: 1px solid #9B9080; border-radius: 6px; color: #221D1E; background: #EFEEE8;
+  font: 600 clamp(10px, 1.6vw, 14px)/1.1 'DM Sans', sans-serif; text-align: center;
+  white-space: pre-line; opacity: 1; cursor: pointer;
+}
+.fancy-chart-cell:disabled { cursor: default; }
+.fancy-chart-cell[data-grade="fancy-dark"], .fancy-chart-cell[data-grade="fancy-deep"] { color: white; }
+.fancy-chart-cell.is-selected { border: 3px solid var(--green-dk); z-index: 1; }
+.fancy-chart-cell.is-selected::after {
+  content: ''; position: absolute; right: 3px; top: 3px;
+  width: 10px; height: 6px; border: solid currentColor; border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+.fancy-chart-note { color: var(--ink-soft); font-size: 12px; margin-top: 4px; }
+@media (min-width: 960px) {
+  #diamondSearchBody.fancy-active {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    column-gap: 18px; align-items: start;
+  }
+  #diamondSearchBody.fancy-active .action-row { grid-column: 1 / -1; }
+}
+@media (max-width: 959px) {
+  .fancy-chart { border-left: 0; border-top: 1px solid var(--border); margin-top: 10px; padding-left: 0; }
+}
+@media (max-width: 440px) {
+  .fancy-individual { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 .check-label {
   display: inline-flex; align-items: center; gap: 5px;
@@ -742,7 +805,8 @@ select {
       <div class="panel-header-dot"></div>
       <div class="panel-title">検索条件</div>
     </div>
-    <div class="panel-body">
+    <div class="panel-body" id="diamondSearchBody">
+      <div id="diamondSearchColumn">
       <div class="form-grid">
         <div class="form-label">カラット（ct）</div>
         <div class="form-control">
@@ -778,9 +842,9 @@ select {
         <div class="form-label">カラー</div>
         <div class="form-control" style="flex-direction:column;align-items:flex-start;">
           <div class="color-toggle">
-            <button class="ctog-btn active" data-type="alpha">A to Z</button>
-            <button class="ctog-btn" data-type="fancy">FANCY</button>
-            <button class="ctog-btn" data-type="all">すべて</button>
+            <button class="ctog-btn active" data-type="alpha" aria-pressed="true">A to Z</button>
+            <button class="ctog-btn" data-type="fancy" aria-pressed="false" aria-controls="fancyColorPanel">FANCY</button>
+            <button class="ctog-btn" data-type="all" aria-pressed="false">すべて</button>
           </div>
           <div class="color-forms-wrap">
             <div class="alpha-form">
@@ -788,11 +852,6 @@ select {
               <span class="range-sep">〜</span>
               <select id="toColor" style="min-width:86px;"><option value="">To</option></select>
               <label class="check-label"><input type="checkbox" id="faintCheck"> FAINT</label>
-            </div>
-            <div class="fancy-form" style="display:none;">
-              <select id="fancyGradeSelect" style="min-width:140px;"><option value="">Grade: すべて</option></select>
-              <select id="fancyToneSelect"  style="min-width:110px;"><option value="">Tone: すべて</option></select>
-              <label class="check-label"><input type="checkbox" id="treatedCheck"> TREATED</label>
             </div>
           </div>
         </div>
@@ -855,6 +914,51 @@ select {
           <input type="text" id="keyword" placeholder="例: D VS1 GD　スペース区切りでAND検索" style="min-width:0;flex:1;max-width:400px;">
         </div>
       </div>
+      <section id="fancyColorPanel" class="fancy-layout" aria-label="FANCYカラー" hidden>
+        <div class="fancy-filters">
+          <div id="fancyGradeLabel"><strong>Grade</strong></div>
+          <div id="fancyGradeModes" class="fancy-row" role="group" aria-labelledby="fancyGradeLabel">
+            <button type="button" class="fancy-pick" data-mode="any" aria-pressed="true">指定なし</button>
+            <button type="button" class="fancy-pick" data-mode="range" aria-pressed="false">範囲</button>
+            <button type="button" class="fancy-pick" data-mode="individual" aria-pressed="false">個別選択</button>
+          </div>
+          <div id="fancyRange" class="fancy-row" hidden>
+            <select id="fancyFrom" aria-label="Grade 下限"><option value="">下限なし</option></select>
+            <span class="range-sep" aria-hidden="true">〜</span>
+            <select id="fancyTo" aria-label="Grade 上限"><option value="">上限なし</option></select>
+          </div>
+          <div id="fancyIndividual" class="fancy-individual" role="group" aria-label="Grade 個別選択" hidden></div>
+          <div id="fancyRangeNotice" class="fancy-warning" hidden>
+            <p role="status">範囲に切り替えると、現在の選択の間にあるGradeも含まれます。</p>
+            <button type="button" id="fancyWiden" class="fancy-pick">最小～最大の範囲に広げる</button>
+            <button type="button" id="fancyKeepSelection" class="fancy-pick">個別選択のまま</button>
+          </div>
+          <p id="fancySelection" class="fancy-selection" aria-live="polite"></p>
+          <label for="fancyHue"><strong>色相</strong></label>
+          <div class="fancy-row">
+            <select id="fancyHue"><option value="">すべて</option></select>
+            <div id="fancyHueModes" class="fancy-row" role="group" aria-label="色相の照合">
+              <button type="button" class="fancy-pick" data-hue-mode="primary" aria-pressed="true">主色のみ</button>
+              <button type="button" class="fancy-pick" data-hue-mode="inclusive" aria-pressed="false">修飾色・複合色も含む</button>
+            </div>
+          </div>
+          <label class="fancy-treated"><input type="checkbox" id="treatedCheck"> TREATED</label>
+        </div>
+      </section>
+      </div>
+        <details id="fancyChart" class="fancy-chart" open hidden>
+          <summary>グレード概念図</summary>
+          <div class="fancy-chart-axes">
+            <div class="fancy-axis-labels axis-vertical"><span>明</span><span>明度</span><span>暗</span></div>
+            <div id="fancyPlot" class="fancy-plot" role="group" aria-label="明度と彩度によるGradeの位置">
+              <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <path d="M100 0v300 M200 0v300 M300 0v300 M0 75h400 M0 150h400 M0 225h400" stroke="#E2DED2" fill="none"/>
+              </svg>
+            </div>
+            <div class="fancy-axis-labels axis-horizontal"><span>低</span><span>彩度</span><span>高</span></div>
+          </div>
+          <p class="fancy-chart-note">目安。境界は色相で異なります。</p>
+        </details>
       <div class="action-row">
         <button id="searchButton" class="btn btn-primary btn-search">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
@@ -1199,6 +1303,8 @@ select {
 </div><!-- /page-wrap -->
 
 <script src="diamond-fluorescence.js"></script>
+<script src="diamond-fancy-color.js"></script>
+<script src="diamond-fancy-chart.js"></script>
 <script>
 /* ════════════════════════════════════════
    CONSTANTS
@@ -1225,8 +1331,8 @@ const CLARITY_RAPA  = ["IF","VVS1","VVS2","VS1","VS2","SI1","SI2","SI3","I1","I2
 const CUT_RANK      = { EX:1, VG:2, GD:3, FR:4, PR:5 };
 const { steps: FLUO_ORDER, getVendor, indexRanks, getRange: getFluorescenceRange } = DiamondFluorescence;
 const CARAT_THRESHOLDS = [0,0.1,0.2,0.25,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1,1.5,2,3,5];
-const fancyGrades = ["FAINT","VERY LIGHT","LIGHT","FANCY LIGHT","FANCY","FANCY INTENSE","FANCY VIVID","FANCY DEEP","FANCY DARK"];
-const fancyTones  = ["YELLOW","PINK","BLUE","GREEN","BROWN","ORANGE","PURPLE","RED","GRAY","BLACK"];
+const ALPHA_ZONE_KEYS = ALPHA_COLOR_ZONES.map(zone => zone.key);
+const COLOR_CELL_ENTITIES = { "&": "&amp;", "<": "&lt;", "\r": "&#13;" };
 const shapeMap    = {
   RD:"ラウンドブリリアント", PS:"ペアシェイプ", HS:"ハートシェイプ",
   OV:"オーバル", EM:"エメラルド", MQ:"マーキス", SQ:"スクエア",
@@ -1243,6 +1349,7 @@ const RATE_URL      = DATA_BASE + "exchange_rate.json";
 ════════════════════════════════════════ */
 let diamondData    = [];
 let fluorescenceRanks = new Uint8Array();
+let fancyColorIndex = new Map();
 let rapaData       = [];
 let usdJpy         = 150;
 const vendorLabels = { NJ: "NJ", MONOBANK: "ものばんく" };
@@ -1340,6 +1447,7 @@ async function loadNJData() {
     );
     const rows = results.flat();
     fluorescenceRanks = indexRanks(rows);
+    fancyColorIndex = DiamondFancyColor.indexRows(rows, getVendor);
     diamondData = rows;
     populateNJFilters();
   } catch(e) { console.warn("NJデータ読み込み失敗", e); }
@@ -1398,8 +1506,6 @@ function populateNJFilters() {
   const fromColorSel = document.getElementById("fromColor");
   const toColorSel   = document.getElementById("toColor");
   ALPHA_COLOR_ZONES.forEach(z => { addOpt(fromColorSel, z.key, z.label); addOpt(toColorSel, z.key, z.label); });
-  fancyGrades.forEach(g => addOpt(document.getElementById("fancyGradeSelect"), g));
-  fancyTones.forEach(t  => addOpt(document.getElementById("fancyToneSelect"),  t));
   const sel = document.getElementById("shapeSelect");
   sel.innerHTML = "";
   sel.appendChild(new Option("すべて", ""));
@@ -1898,20 +2004,145 @@ document.getElementById("drawTrend").addEventListener("click", () => {
 /* ════════════════════════════════════════
    COLOR TOGGLE (NJ Tab)
 ════════════════════════════════════════ */
-document.querySelectorAll('.ctog-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.ctog-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const type = btn.dataset.type;
-    document.querySelector('.alpha-form').style.display = type === 'alpha' ? 'flex' : 'none';
-    document.querySelector('.fancy-form').style.display = type === 'fancy' ? 'flex' : 'none';
-    document.getElementById('treatedCheck').checked = false;
-    document.getElementById('faintCheck').checked   = false;
+const fancyControls = (() => {
+  const { grades, hues, idsInRange, gradeSpan } = DiamondFancyColor;
+  const from = document.getElementById("fancyFrom");
+  const to = document.getElementById("fancyTo");
+  const hue = document.getElementById("fancyHue");
+  const treated = document.getElementById("treatedCheck");
+  const range = document.getElementById("fancyRange");
+  const individual = document.getElementById("fancyIndividual");
+  const rangeNotice = document.getElementById("fancyRangeNotice");
+  const modes = document.querySelectorAll("#fancyGradeModes button");
+  const hueModes = document.querySelectorAll("#fancyHueModes button");
+  const summary = document.getElementById("fancySelection");
+  const chart = document.getElementById("fancyChart");
+  let mode = "any";
+  let includeModifiers = false;
+  let choices = new Set();
+
+  const checks = grades.map(({ id, label }) => {
+    from.add(new Option(label, id));
+    to.add(new Option(label, id));
+    const choice = document.createElement("label");
+    choice.className = "fancy-choice";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.addEventListener("change", () => toggleGrade(id));
+    choice.append(checkbox, label);
+    individual.appendChild(choice);
+    return checkbox;
   });
-});
-window.addEventListener("DOMContentLoaded", () => {
-  document.querySelector('.alpha-form').style.display = 'flex';
-  document.querySelector('.fancy-form').style.display = 'none';
+  for (const name of hues) hue.add(new Option(name, name));
+
+  const drawChart = DiamondFancyChart.mount(document.getElementById("fancyPlot"), grades, toggleGrade);
+  chart.addEventListener("toggle", notifyHeight);
+
+  function selectedIds() {
+    if (mode === "individual") return choices;
+    return new Set(mode === "range" ? idsInRange(from.value, to.value) : []);
+  }
+
+  function render() {
+    const selected = selectedIds();
+    range.hidden = mode !== "range";
+    individual.hidden = mode !== "individual";
+    modes.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === mode)));
+    hueModes.forEach(button => button.setAttribute("aria-pressed",
+      String((button.dataset.hueMode === "inclusive") === includeModifiers)));
+    checks.forEach((checkbox, index) => { checkbox.checked = selected.has(grades[index].id); });
+    const labels = grades.filter(grade => selected.has(grade.id)).map(grade => grade.label);
+    summary.textContent = labels.length ? `選択 ${labels.length}種類　${labels.join("、")}` : "Grade 指定なし";
+    drawChart(mode, selected, hue.value);
+    notifyHeight();
+  }
+
+  function toggleGrade(id) {
+    if (mode !== "individual") return;
+    if (choices.has(id)) choices.delete(id);
+    else choices.add(id);
+    rangeNotice.hidden = true;
+    render();
+  }
+
+  function switchMode(next, widen = false) {
+    rangeNotice.hidden = true;
+    if (next !== mode) {
+      const selected = selectedIds();
+      if (next === "range") {
+        const span = gradeSpan(selected);
+        if (!span.continuous && !widen) {
+          rangeNotice.hidden = false;
+          document.getElementById("fancyWiden").focus();
+          notifyHeight();
+          return;
+        }
+        from.value = span.from;
+        to.value = span.to;
+      }
+      if (next === "individual") choices = new Set(selected);
+      if (next === "any") {
+        choices.clear();
+        from.value = "";
+        to.value = "";
+      }
+      mode = next;
+    }
+    render();
+  }
+
+  modes.forEach(button => button.addEventListener("click", () => switchMode(button.dataset.mode)));
+  document.getElementById("fancyWiden").addEventListener("click", () => {
+    switchMode("range", true);
+    from.focus();
+  });
+  document.getElementById("fancyKeepSelection").addEventListener("click", () => {
+    switchMode("individual");
+    document.querySelector('#fancyGradeModes [data-mode="individual"]').focus();
+  });
+  for (const input of [from, to]) {
+    input.addEventListener("change", () => {
+      if (from.selectedIndex && to.selectedIndex && from.selectedIndex > to.selectedIndex) {
+        (input === from ? to : from).value = input.value;
+      }
+      render();
+    });
+  }
+  hueModes.forEach(button => button.addEventListener("click", () => {
+    includeModifiers = button.dataset.hueMode === "inclusive";
+    render();
+  }));
+  hue.addEventListener("change", render);
+  render();
+
+  return {
+    query: () => ({ gradeIds: selectedIds(), hue: hue.value, includeModifiers, treatedOnly: treated.checked }),
+    hideNotice: () => { rangeNotice.hidden = true; },
+    clear() {
+      hue.value = "";
+      treated.checked = false;
+      includeModifiers = false;
+      chart.open = true;
+      switchMode("any");
+    },
+  };
+})();
+
+const colorModeButtons = document.querySelectorAll("#njTab .ctog-btn");
+colorModeButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    colorModeButtons.forEach(button => {
+      button.classList.toggle("active", button === btn);
+      button.setAttribute("aria-pressed", String(button === btn));
+    });
+    const fancyActive = btn.dataset.type === "fancy";
+    document.querySelector(".alpha-form").hidden = btn.dataset.type !== "alpha";
+    document.getElementById("fancyColorPanel").hidden = !fancyActive;
+    document.getElementById("fancyChart").hidden = !fancyActive;
+    document.getElementById("diamondSearchBody").classList.toggle("fancy-active", fancyActive);
+    if (!fancyActive) fancyControls.hideNotice();
+    notifyHeight();
+  });
 });
 document.getElementById('fromColor').addEventListener('change', function() {
   document.getElementById('toColor').value = this.value;
@@ -1952,9 +2183,6 @@ function runSearch() {
     const keyword  = document.getElementById("keyword").value.trim().toLowerCase();
     const fromColorVal = document.getElementById("fromColor").value;
     const toColorVal   = document.getElementById("toColor").value;
-    const fancyGrade   = document.getElementById("fancyGradeSelect").value;
-    const fancyTone    = document.getElementById("fancyToneSelect").value;
-    const treatedOnly  = document.getElementById("treatedCheck").checked;
     const faintOnly    = document.getElementById("faintCheck").checked;
     const hcChecked    = document.getElementById("hcCheck").checked;
     const minClarity   = document.getElementById("minClaritySelect").value;
@@ -1964,11 +2192,16 @@ function runSearch() {
     const minFluo      = document.getElementById("minFluoSelect").value;
     const maxFluo      = document.getElementById("maxFluoSelect").value;
     const fluoRange    = getFluorescenceRange(minFluo, maxFluo);
-    const activeColorType = document.querySelector('.ctog-btn.active')?.dataset.type || "all";
-    const needsColorText = fromColorVal || toColorVal || fancyGrade || fancyTone || treatedOnly || faintOnly;
+    const activeColorType = document.querySelector("#njTab .ctog-btn.active")?.dataset.type || "all";
+    const alphaRange = activeColorType === "alpha" && (fromColorVal || toColorVal);
+    const requiredColorType = activeColorType === "all" ? "" : activeColorType.toUpperCase();
+    const alphaFrom = fromColorVal ? ALPHA_ZONE_KEYS.indexOf(fromColorVal) : 0;
+    const alphaTo = toColorVal ? ALPHA_ZONE_KEYS.indexOf(toColorVal) : ALPHA_ZONE_KEYS.length - 1;
+    const fancyQuery = activeColorType === "fancy" ? fancyControls.query() : null;
 
     const results = diamondData.filter((d, index) => {
       if (vendorVal && getVendor(d) !== vendorVal) return false;
+      if (requiredColorType && d.colorType !== requiredColorType) return false;
       const c = parseFloat(d.carat) || 0;
       if (c < minC || c > maxC) return false;
       if (dateVal && d.date.split(" ")[0] < dateVal) return false;
@@ -1997,25 +2230,14 @@ function runSearch() {
         const fields = [d.carat,d.color,d.clarity,d.cut,d.fluorescence,d.notes].join(" ").toLowerCase();
         if (!keyword.split(" ").every(k => fields.includes(k))) return false;
       }
-      const colorUpper = needsColorText ? (d.color || "").toUpperCase() : "";
-      const isFancy = d.colorType === "FANCY";
-      const isAlpha = d.colorType === "ALPHA";
-      if (activeColorType === "alpha" && !isAlpha) return false;
-      if (activeColorType === "fancy" && !isFancy) return false;
-      if (isAlpha && (fromColorVal || toColorVal)) {
-        const itemKey = getAlphaZoneKey(colorUpper);
-        const order   = ALPHA_COLOR_ZONES.map(z => z.key);
-        const fromIdx = fromColorVal ? order.indexOf(fromColorVal) : 0;
-        const toIdx   = toColorVal   ? order.indexOf(toColorVal)   : order.length - 1;
-        const itemIdx = order.indexOf(itemKey);
-        if (itemIdx === -1 || itemIdx < fromIdx || itemIdx > toIdx) return false;
+      if (activeColorType === "alpha") {
+        if (alphaRange) {
+          const item = ALPHA_ZONE_KEYS.indexOf(getAlphaZoneKey(d.color));
+          if (item === -1 || item < alphaFrom || item > alphaTo) return false;
+        }
+        if (faintOnly && !(d.color || "").toUpperCase().includes("FAINT")) return false;
       }
-      if (isFancy) {
-        if (fancyGrade && !colorUpper.includes(fancyGrade.toUpperCase())) return false;
-        if (fancyTone  && !colorUpper.includes(fancyTone.toUpperCase()))  return false;
-      }
-      if (treatedOnly && !colorUpper.includes("TREATED")) return false;
-      if (faintOnly   && !colorUpper.includes("FAINT"))   return false;
+      if (fancyQuery && !DiamondFancyColor.matches(fancyColorIndex.get(index), fancyQuery)) return false;
       if (hcChecked) {
         const cu = (d.cut || "").toUpperCase();
         if (!(cu.includes("H&C") || cu.includes("HC"))) return false;
@@ -2039,9 +2261,10 @@ function runSearch() {
       const start = (page - 1) * perPage;
       window.lastSearchResults.slice(start, start + perPage).forEach(d => {
         const row = document.createElement("tr");
+        const colorText = String(d.color ?? "").replace(/[&<\r]/g, char => COLOR_CELL_ENTITIES[char]);
         row.innerHTML = `
           <td>${d.date.split(" ")[0]||""}</td>
-          <td>${d.color||""}</td>
+          <td>${colorText}</td>
           <td>${d.clarity||""}</td>
           <td>${d.cut||""}</td>
           <td></td>
@@ -2143,14 +2366,15 @@ function runSearch() {
 /* ── Clear ── */
 document.getElementById("clearButton").addEventListener("click", () => {
   ["minCarat","maxCarat","mainCarat","fromColor","toColor",
-   "fancyGradeSelect","fancyToneSelect","minCutSelect","maxCutSelect",
+   "minCutSelect","maxCutSelect",
    "minClaritySelect","maxClaritySelect","minFluoSelect","maxFluoSelect",
    "shapeSelect","vendorSelect","keyword"
   ].forEach(id => { document.getElementById(id).value = ""; });
   updateDateOptions();
   const si = document.getElementById("spinInt"), sd = document.getElementById("spinDec");
   if (si && sd) { si.value = "0"; sd.value = "50"; document.getElementById("mainCarat").value = "0.50"; }
-  ["hcCheck","treatedCheck","faintCheck"].forEach(id => { document.getElementById(id).checked = false; });
+  ["hcCheck","faintCheck"].forEach(id => { document.getElementById(id).checked = false; });
+  fancyControls.clear();
   document.getElementById("resultSection").style.display  = "none";
   document.getElementById("resultTable").style.display    = "none";
   document.getElementById("resultBody").innerHTML         = "";

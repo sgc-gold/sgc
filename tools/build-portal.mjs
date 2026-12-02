@@ -12,6 +12,8 @@ const allowedRootFiles = [
   "price.html",
   "diamond.html",
   "diamond-fluorescence.js",
+  "diamond-fancy-color.js",
+  "diamond-fancy-chart.js",
   "gemstone.html",
   "coin.html",
   "coin-print.html",
