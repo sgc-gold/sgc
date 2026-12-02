@@ -208,7 +208,7 @@ select {
   padding-right: 26px; cursor: pointer;
 }
 .range-sep { font-size: 0.75rem; color: var(--ink-soft); flex-shrink: 0; }
-.field-hint { font-size: 0.68rem; color: rgba(90,84,72,0.55); letter-spacing: 0.02em; }
+.field-hint { font-size: 0.68rem; color: var(--ink-soft); letter-spacing: 0.02em; }
 
 #mainCarat { width: 90px; text-align: center; }
 #minCarat, #maxCarat { width: 76px; text-align: center; }
@@ -238,11 +238,12 @@ select {
 }
 .color-forms-wrap { display: flex; flex-direction: column; gap: 5px; }
 .alpha-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.alpha-form[hidden], .fancy-layout[hidden], .fancy-layout [hidden], .fancy-chart[hidden] { display: none; }
+.alpha-form[hidden], .fancy-layout[hidden], .fancy-layout [hidden] { display: none; }
 
 .fancy-layout {
-  border-top: 1px solid var(--border);
-  margin-top: 16px; padding-top: 14px; font-size: 14px;
+  grid-column: 1 / -1; min-width: 0;
+  border-block: 1px solid var(--border);
+  padding-block: 12px; font-size: 14px;
 }
 .fancy-filters { display: grid; gap: 9px; min-width: 0; }
 .fancy-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -250,25 +251,20 @@ select {
 .fancy-toggle .ctog-btn { white-space: nowrap; }
 .fancy-hue-examples { color: var(--ink-soft); font-size: 12px; }
 .fancy-filters select { min-height: 44px; min-width: 0; max-width: 100%; font-size: 14px; }
-.fancy-pick, .fancy-choice {
+.fancy-pick {
   min-height: 44px; padding: 5px 10px; background: var(--white); color: var(--ink);
   border: 1px solid var(--border-ui); border-radius: 5px; font: inherit; cursor: pointer;
 }
-.fancy-choice:has(input:checked) {
-  background: #E8EFE8; box-shadow: inset 0 0 0 1px var(--green); border-color: var(--green);
-  font-weight: 600;
-}
-.fancy-pick:focus-visible, .fancy-choice:focus-within, .fancy-chart-cell:focus-visible,
+.fancy-pick:focus-visible, .fancy-chart-cell:focus-visible,
 .fancy-chart summary:focus-visible { outline: 2px solid var(--dn); outline-offset: 2px; }
-.fancy-individual { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-.fancy-choice { display: flex; align-items: center; gap: 7px; font-size: 12px; line-height: 1.2; }
-.fancy-choice input, .fancy-treated input { accent-color: var(--green); flex-shrink: 0; }
+.fancy-treated input { accent-color: var(--green); flex-shrink: 0; }
 .fancy-treated { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 .fancy-selection, .fancy-warning { font-size: 13px; }
 .fancy-selection { color: var(--ink-soft); }
 .fancy-warning { color: var(--ink); background: var(--cream); padding: 8px; }
 .fancy-warning .fancy-pick { margin-top: 4px; }
 .fancy-chart { border-left: 1px solid var(--border-ui); padding-left: 16px; min-width: 0; }
+#fancyIndividual .fancy-chart { border: 0; margin: 0; padding: 0; max-width: 740px; }
 .fancy-chart summary { min-height: 44px; cursor: pointer; font-weight: 600; padding: 9px 0; }
 .fancy-chart-axes { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); }
 .fancy-axis-labels { display: flex; justify-content: space-between; color: var(--ink-soft); font-size: 12px; }
@@ -292,17 +288,13 @@ select {
 }
 .fancy-chart-note { color: var(--ink-soft); font-size: 12px; margin-top: 4px; }
 @media (min-width: 960px) {
-  #diamondSearchBody.fancy-active {
+  .fancy-layout.fancy-chart-aside:not([hidden]) {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
     column-gap: 18px; align-items: start;
   }
-  #diamondSearchBody.fancy-active .action-row { grid-column: 1 / -1; }
 }
 @media (max-width: 959px) {
   .fancy-chart { border-left: 0; border-top: 1px solid var(--border); margin-top: 10px; padding-left: 0; }
-}
-@media (max-width: 440px) {
-  .fancy-individual { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .check-label {
@@ -812,8 +804,7 @@ select {
       <div class="panel-header-dot"></div>
       <div class="panel-title">検索条件</div>
     </div>
-    <div class="panel-body" id="diamondSearchBody">
-      <div id="diamondSearchColumn">
+    <div class="panel-body">
       <div class="form-grid">
         <div class="form-label">カラット（ct）</div>
         <div class="form-control">
@@ -842,8 +833,8 @@ select {
         </div>
         <div class="form-label">開催日</div>
         <div class="form-control">
-          <select id="dateSelect" style="min-width:160px;"><option value="">すべて</option></select>
-          <span class="field-hint">以降で検索</span>
+          <select id="dateSelect" style="min-width:160px;" aria-describedby="dateSearchHint"><option value="">すべて</option></select>
+          <span id="dateSearchHint" class="field-hint">以降で検索</span>
         </div>
         <div class="form-divider"></div>
         <div class="form-label">カラー</div>
@@ -862,6 +853,58 @@ select {
             </div>
           </div>
         </div>
+        <section id="fancyColorPanel" class="fancy-layout" aria-label="FANCYカラー" hidden>
+          <div class="fancy-filters">
+            <div id="fancyGradeLabel"><strong>Grade</strong></div>
+            <div id="fancyGradeModes" class="color-toggle fancy-toggle" role="group" aria-labelledby="fancyGradeLabel">
+              <button type="button" class="ctog-btn active" data-mode="individual" aria-pressed="true">個別</button>
+              <button type="button" class="ctog-btn" data-mode="range" aria-pressed="false">範囲</button>
+              <button type="button" class="ctog-btn" data-mode="any" aria-pressed="false">すべて</button>
+            </div>
+            <div id="fancyIndividual"></div>
+            <div id="fancyRange" class="fancy-row" hidden>
+              <select id="fancyFrom" aria-label="Grade 下限"><option value="">下限なし</option></select>
+              <span class="range-sep" aria-hidden="true">〜</span>
+              <select id="fancyTo" aria-label="Grade 上限"><option value="">上限なし</option></select>
+            </div>
+            <div id="fancyRangeNotice" class="fancy-warning" hidden>
+              <p role="status">範囲に切り替えると、現在の選択の間にあるGradeも含まれます。</p>
+              <button type="button" id="fancyWiden" class="fancy-pick">最小～最大の範囲に広げる</button>
+              <button type="button" id="fancyKeepSelection" class="fancy-pick">個別のまま</button>
+            </div>
+            <p id="fancySelection" class="fancy-selection" aria-live="polite"></p>
+            <div id="fancyHueLabel"><strong>色相</strong></div>
+            <div class="fancy-row">
+              <div id="fancyHueModes" class="color-toggle fancy-toggle" role="group" aria-labelledby="fancyHueLabel" aria-describedby="fancyHueExamples">
+                <button type="button" class="ctog-btn active" data-hue-mode="primary" aria-pressed="true">主色のみ</button>
+                <button type="button" class="ctog-btn" data-hue-mode="inclusive" aria-pressed="false">複合色も含む</button>
+              </div>
+              <select id="fancyHue" aria-label="色相を選択"><option value="">色相を選択</option></select>
+            </div>
+            <p id="fancyHueExamples" class="fancy-hue-examples">
+              <strong>例　GREENISH YELLOW</strong><br>
+              主色のみ → YELLOW<br>
+              複合色も含む → GREEN・YELLOW
+            </p>
+            <label class="fancy-treated"><input type="checkbox" id="treatedCheck"> TREATED</label>
+          </div>
+          <div id="fancyChartAside" hidden>
+            <details id="fancyChart" class="fancy-chart" open>
+              <summary>グレード概念図</summary>
+              <p id="fancyChartHint" class="fancy-chart-note" hidden>図のグレードを押すと、選択・解除できます。</p>
+              <div class="fancy-chart-axes">
+                <div class="fancy-axis-labels axis-vertical"><span>明</span><span>明度</span><span>暗</span></div>
+                <div id="fancyPlot" class="fancy-plot" role="group" aria-label="明度と彩度によるGradeの位置">
+                  <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <path d="M100 0v300 M200 0v300 M300 0v300 M0 75h400 M0 150h400 M0 225h400" stroke="#E2DED2" fill="none"/>
+                  </svg>
+                </div>
+                <div class="fancy-axis-labels axis-horizontal"><span>低</span><span>彩度</span><span>高</span></div>
+              </div>
+              <p class="fancy-chart-note">目安。境界は色相で異なります。</p>
+            </details>
+          </div>
+        </section>
         <div class="form-label">クラリティ</div>
         <div class="form-control">
           <select id="minClaritySelect" onchange="syncToValue('minClaritySelect','maxClaritySelect')" style="min-width:80px;">
@@ -921,57 +964,6 @@ select {
           <input type="text" id="keyword" placeholder="例: D VS1 GD　スペース区切りでAND検索" style="min-width:0;flex:1;max-width:400px;">
         </div>
       </div>
-      <section id="fancyColorPanel" class="fancy-layout" aria-label="FANCYカラー" hidden>
-        <div class="fancy-filters">
-          <div id="fancyGradeLabel"><strong>Grade</strong></div>
-          <div id="fancyGradeModes" class="color-toggle fancy-toggle" role="group" aria-labelledby="fancyGradeLabel">
-            <button type="button" class="ctog-btn" data-mode="any" aria-pressed="false">指定なし</button>
-            <button type="button" class="ctog-btn" data-mode="range" aria-pressed="false">範囲</button>
-            <button type="button" class="ctog-btn active" data-mode="individual" aria-pressed="true">個別</button>
-          </div>
-          <div id="fancyRange" class="fancy-row" hidden>
-            <select id="fancyFrom" aria-label="Grade 下限"><option value="">下限なし</option></select>
-            <span class="range-sep" aria-hidden="true">〜</span>
-            <select id="fancyTo" aria-label="Grade 上限"><option value="">上限なし</option></select>
-          </div>
-          <div id="fancyIndividual" class="fancy-individual" role="group" aria-label="Grade 個別"></div>
-          <div id="fancyRangeNotice" class="fancy-warning" hidden>
-            <p role="status">範囲に切り替えると、現在の選択の間にあるGradeも含まれます。</p>
-            <button type="button" id="fancyWiden" class="fancy-pick">最小～最大の範囲に広げる</button>
-            <button type="button" id="fancyKeepSelection" class="fancy-pick">個別のまま</button>
-          </div>
-          <p id="fancySelection" class="fancy-selection" aria-live="polite"></p>
-          <div id="fancyHueLabel"><strong>色相</strong></div>
-          <div class="fancy-row">
-            <div id="fancyHueModes" class="color-toggle fancy-toggle" role="group" aria-labelledby="fancyHueLabel" aria-describedby="fancyHueExamples">
-              <button type="button" class="ctog-btn active" data-hue-mode="primary" aria-pressed="true">主色のみ</button>
-              <button type="button" class="ctog-btn" data-hue-mode="inclusive" aria-pressed="false">複合色も含む</button>
-            </div>
-            <select id="fancyHue" aria-label="色相を選択"><option value="">色相を選択</option></select>
-          </div>
-          <p id="fancyHueExamples" class="fancy-hue-examples">
-            <strong>例　GREENISH YELLOW</strong><br>
-            主色のみ → YELLOW<br>
-            複合色も含む → GREEN・YELLOW
-          </p>
-          <label class="fancy-treated"><input type="checkbox" id="treatedCheck"> TREATED</label>
-        </div>
-      </section>
-      </div>
-        <details id="fancyChart" class="fancy-chart" open hidden>
-          <summary>グレード概念図</summary>
-          <p id="fancyChartHint" class="fancy-chart-note" hidden>図のグレードを押すと、選択・解除できます。</p>
-          <div class="fancy-chart-axes">
-            <div class="fancy-axis-labels axis-vertical"><span>明</span><span>明度</span><span>暗</span></div>
-            <div id="fancyPlot" class="fancy-plot" role="group" aria-label="明度と彩度によるGradeの位置">
-              <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                <path d="M100 0v300 M200 0v300 M300 0v300 M0 75h400 M0 150h400 M0 225h400" stroke="#E2DED2" fill="none"/>
-              </svg>
-            </div>
-            <div class="fancy-axis-labels axis-horizontal"><span>低</span><span>彩度</span><span>高</span></div>
-          </div>
-          <p class="fancy-chart-note">目安。境界は色相で異なります。</p>
-        </details>
       <div class="action-row">
         <button id="searchButton" class="btn btn-primary btn-search">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
@@ -2030,6 +2022,8 @@ const fancyControls = (() => {
   const treated = document.getElementById("treatedCheck");
   const range = document.getElementById("fancyRange");
   const individual = document.getElementById("fancyIndividual");
+  const chartAside = document.getElementById("fancyChartAside");
+  const panel = document.getElementById("fancyColorPanel");
   const rangeNotice = document.getElementById("fancyRangeNotice");
   const modes = document.querySelectorAll("#fancyGradeModes button");
   const hueModes = document.querySelectorAll("#fancyHueModes button");
@@ -2040,18 +2034,10 @@ const fancyControls = (() => {
   let hueMode = "primary";
   let choices = new Set();
 
-  const checks = grades.map(({ id, label }) => {
+  for (const { id, label } of grades) {
     from.add(new Option(label, id));
     to.add(new Option(label, id));
-    const choice = document.createElement("label");
-    choice.className = "fancy-choice";
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.addEventListener("change", () => toggleGrade(id));
-    choice.append(checkbox, label);
-    individual.appendChild(choice);
-    return checkbox;
-  });
+  }
   for (const name of hues) hue.add(new Option(name, name));
 
   const drawChart = DiamondFancyChart.mount(document.getElementById("fancyPlot"), grades, toggleGrade);
@@ -2064,12 +2050,19 @@ const fancyControls = (() => {
 
   function render() {
     const selected = selectedIds();
+    const isIndividual = mode === "individual";
+    const chartSlot = isIndividual ? individual : chartAside;
+    if (chart.parentElement !== chartSlot) {
+      chartSlot.append(chart);
+      if (isIndividual) chart.open = true;
+    }
+    panel.classList.toggle("fancy-chart-aside", !isIndividual);
     range.hidden = mode !== "range";
-    individual.hidden = mode !== "individual";
-    chartHint.hidden = mode !== "individual";
+    individual.hidden = !isIndividual;
+    chartAside.hidden = isIndividual;
+    chartHint.hidden = !isIndividual;
     modes.forEach(button => setColorToggle(button, button.dataset.mode === mode));
     hueModes.forEach(button => setColorToggle(button, button.dataset.hueMode === hueMode));
-    checks.forEach((checkbox, index) => { checkbox.checked = selected.has(grades[index].id); });
     const labels = grades.filter(grade => selected.has(grade.id)).map(grade => grade.label);
     summary.textContent = labels.length ? `選択 ${labels.length}種類　${labels.join("、")}` : "選択なし";
     drawChart(mode, selected, hue.value);
@@ -2159,8 +2152,6 @@ colorModeButtons.forEach(btn => {
     const fancyActive = btn.dataset.type === "fancy";
     document.querySelector(".alpha-form").hidden = btn.dataset.type !== "alpha";
     document.getElementById("fancyColorPanel").hidden = !fancyActive;
-    document.getElementById("fancyChart").hidden = !fancyActive;
-    document.getElementById("diamondSearchBody").classList.toggle("fancy-active", fancyActive);
     if (!fancyActive) fancyControls.hideNotice();
     notifyHeight();
   });
