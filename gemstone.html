@@ -2,711 +2,401 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-<title>宝石重量計算ツール</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>色石重量検索・色石図鑑</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --green: #1A3628;
+  --green-lt: #254D38;
+  --green-dk: #0E1F17;
+  --gold: #C09A50;
+  --gold-lt: #E8D49A;
+  --cream: #F7F3EB;
+  --white: #FFF;
+  --ink: #1C1A16;
+  --ink-soft: #5A5448;
+  --border: #EAE0CE;
+  --border-ui: #D8D2C8;
+  --selected: #FBF5E6;
+  --selected-border: #A67D36;
+  --shadow: 0 4px 24px rgba(28, 26, 22, .09);
+  --radius: 10px;
+}
+html { background: var(--cream); }
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font: 15px/1.55 'DM Sans', system-ui, 'Yu Gothic UI', Meiryo, sans-serif;
+}
+[hidden] { display: none !important; }
+h1, h2, h3, p, figure, dl, dd { margin: 0; }
+input, select, button { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--green-lt); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--green-lt); outline-offset: 2px; }
 
-:root{
-  --bg:       #0A0C0B;
-  --bg2:      #0F1410;
-  --bg3:      #141A15;
-  --panel:    rgba(255,255,255,0.04);
-  --border:   rgba(192,154,80,0.18);
-  --border2:  rgba(192,154,80,0.38);
-  --gold:     #C09A50;
-  --gold-lt:  #E8D49A;
-  --gold-dk:  #8A6A28;
-  --white:    #F5F0E8;
-  --muted:    rgba(245,240,232,0.45);
-  --dim:      rgba(245,240,232,0.22);
-  --green:    #1A3628;
-  --r:        12px;
+.page-header {
+  background: var(--green-dk);
+  border-bottom: 1px solid var(--gold);
+  color: var(--white);
+  padding: 24px;
 }
+.page-header h1 {
+  font: 700 1.4rem/1.25 'Shippori Mincho', serif;
+  letter-spacing: .08em;
+}
+.wrap {
+  width: min(1100px, 100%);
+  margin-inline: auto;
+  padding: 18px 16px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.panel {
+  min-width: 0;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 13px 13px 0 0;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--cream), var(--white));
+}
+.panel-header::before {
+  content: '';
+  width: 4px;
+  height: 16px;
+  background: var(--gold);
+  border-radius: 2px;
+}
+.panel-header h2 { font: 700 1.05rem/1.4 'Shippori Mincho', serif; }
+.panel-body { padding: 16px 18px 18px; }
 
-html{background:var(--bg)}
-body{
-  font-family:'DM Sans',sans-serif;
-  background:var(--bg);
-  color:var(--white);
-  min-height:100vh;
-  padding-bottom:80px;
-  overflow-x:hidden;
+.search-wrap { position: relative; margin-bottom: 12px; }
+.search-wrap svg {
+  position: absolute;
+  left: 13px;
+  top: 14px;
+  color: var(--ink-soft);
+  pointer-events: none;
 }
-body::before{
-  content:'';
-  position:fixed;inset:0;z-index:0;pointer-events:none;
-  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
-  opacity:.55;
+.search-input, .dim-input, .multiplier-select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border-ui);
+  border-radius: var(--radius);
+  background: var(--white);
+  padding: 8px 12px;
+  font-size: 16px;
 }
+.search-input { padding-left: 38px; }
+input::placeholder { color: #70695C; }
+.color-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.color-tile, .secondary-btn {
+  min-height: 44px;
+  border: 1px solid var(--border-ui);
+  border-radius: 8px;
+  background: var(--white);
+  padding: 6px 10px;
+  font-size: .82rem;
+}
+.color-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tile-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(28, 26, 22, .2);
+  border-radius: 50%;
+}
+.catalog-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 0 4px;
+  color: var(--ink-soft);
+  font-size: .83rem;
+}
+.catalog-tools label { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+.catalog-tools input { width: 17px; height: 17px; margin: 0; accent-color: var(--green); }
+.gem-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  align-content: start;
+  gap: 8px;
+  max-height: 540px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 3px 4px 4px 3px;
+}
+.gem-card, .cut-card {
+  background: var(--white);
+  border: 1px solid var(--border-ui);
+  border-radius: 9px;
+  min-width: 0;
+}
+.gem-card { display: flex; flex-direction: column; padding: 0; text-align: left; }
+.gem-card:hover, .color-tile:hover, .cut-card:hover, .secondary-btn:hover {
+  border-color: var(--selected-border);
+}
+[aria-pressed="true"] { border-color: var(--selected-border); background: var(--selected); }
+.gem-card[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--selected-border); }
+.gem-card .photo-frame { aspect-ratio: 1.18; border-radius: 8px 8px 0 0; }
+.photo-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #F8F7F3;
+  color: var(--ink-soft);
+  font-size: .82rem;
+  text-align: center;
+}
+.photo-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.photo-unavailable { padding: 8px; }
+.gem-info { display: grid; gap: 2px; padding: 7px 9px 9px; }
+.gem-name { font-size: .88rem; font-weight: 700; overflow-wrap: anywhere; }
+.gem-sg { font-size: .78rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.empty-state { color: var(--ink-soft); padding: 16px 4px 8px; }
 
-/* ─── Header ─── */
-.page-header{
-  position:relative;z-index:1;
-  text-align:center;
-  padding:44px 24px 36px;
-  border-bottom:1px solid var(--border);
-  background:linear-gradient(180deg,rgba(14,20,14,.9) 0%,transparent 100%);
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
 }
-.page-header::after{
-  content:'';
-  position:absolute;bottom:-1px;left:0;right:0;height:1px;
-  background:linear-gradient(90deg,transparent,var(--gold-dk) 25%,var(--gold) 50%,var(--gold-dk) 75%,transparent);
+.detail-header h3 { font: 700 1.3rem/1.4 'Shippori Mincho', serif; overflow-wrap: anywhere; }
+.detail-header h3:focus { outline: none; }
+.detail-header button { flex: none; }
+.gem-figure .photo-frame {
+  aspect-ratio: 4 / 3;
+  max-height: 410px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
-.header-eyebrow{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.4em;color:var(--gold-dk);text-transform:uppercase;margin-bottom:10px}
-.header-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,6vw,3.2rem);font-weight:300;letter-spacing:.15em;line-height:1.1}
-.header-title em{font-style:italic;color:var(--gold)}
-.header-sub{font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.2em;color:var(--dim);margin-top:12px}
-.header-orn{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:18px}
-.header-orn::before,.header-orn::after{content:'';flex:1;max-width:80px;height:1px;background:linear-gradient(90deg,transparent,rgba(192,154,80,.4))}
-.header-orn::after{background:linear-gradient(90deg,rgba(192,154,80,.4),transparent)}
-.orn-gem{width:10px;height:10px;background:var(--gold);clip-path:polygon(50% 0%,100% 38%,82% 100%,18% 100%,0% 38%)}
+.photo-credit {
+  color: var(--ink-soft);
+  font-size: .8rem;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.photo-credit a { margin-right: 8px; }
+.gem-description { margin-top: 14px; }
+.gem-facts { display: flex; flex-wrap: wrap; column-gap: 24px; margin-top: 12px; }
+.gem-facts div { display: flex; gap: 8px; padding-top: 4px; }
+.gem-facts dt { color: var(--ink-soft); font-size: .86rem; }
+.gem-facts dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* ─── Layout ─── */
-.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:32px 18px}
-.section{margin-bottom:28px}
-.section-label{
-  font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.3em;text-transform:uppercase;
-  color:var(--gold-dk);margin-bottom:12px;display:flex;align-items:center;gap:10px;
+.weight-stone {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 13px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
 }
-.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.weight-stone dt { color: var(--ink-soft); font-size: .84rem; white-space: nowrap; }
+.weight-stone dd { font-weight: 700; }
+.weight-heading { font-size: .95rem; font-weight: 700; margin-bottom: 8px; }
+.cut-group { margin-bottom: 10px; }
+.cut-group-title { color: var(--ink-soft); font-size: .8rem; font-weight: 500; margin: 0 0 4px; }
+.cut-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 5px; }
+.cut-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 54px;
+  padding: 4px;
+  gap: 1px;
+  text-align: center;
+}
+.cut-svg { display: block; width: 29px; height: 29px; }
+.cut-name { font-size: .72rem; line-height: 1.25; overflow-wrap: anywhere; }
+.dim-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.dim-field { display: flex; flex-direction: column; gap: 4px; }
+.dim-label { font-size: .83rem; }
+.dim-input { font-variant-numeric: tabular-nums; }
+.form-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.multiplier-field {
+  display: grid;
+  gap: 4px;
+  font-size: .83rem;
+}
+.multiplier-select { width: 86px; font-variant-numeric: tabular-nums; }
+.btn-calc {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--green);
+  border-radius: var(--radius);
+  background: var(--green);
+  color: var(--white);
+  font-weight: 700;
+}
+.btn-calc:hover { background: var(--green-lt); }
+.result-panel {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.result-panel.has-value { border-color: var(--selected-border); }
+.result-label { font-size: .9rem; font-weight: 700; }
+.result-values {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+}
+.result-values .unit { margin-left: 4px; font-size: .9rem; font-weight: 500; }
+.result-divider, .result-calib-note, .result-gem-name { color: var(--ink-soft); font-size: .83rem; }
+.result-gem-name, .result-calib-note { margin-top: 5px; }
+.result-gem-name:empty, .result-calib-note:empty { display: none; }
+.admin-link { margin-top: 12px; text-align: right; font-size: .83rem; }
+.admin-link a { display: inline-flex; min-height: 44px; align-items: center; }
 
-/* ─── Step badge ─── */
-.step-badge{
-  display:inline-flex;align-items:center;justify-content:center;
-  width:22px;height:22px;border-radius:50%;
-  background:rgba(192,154,80,.15);border:1px solid rgba(192,154,80,.35);
-  font-family:'DM Mono',monospace;font-size:.65rem;font-weight:500;
-  color:var(--gold);flex-shrink:0;margin-right:6px;
+@media (max-width: 820px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  .gem-grid { max-height: 430px; }
+  .cut-grid { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
 }
-
-/* ─── Search box ─── */
-.search-wrap{position:relative;margin-bottom:14px}
-.search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.4;pointer-events:none}
-.search-input{
-  width:100%;
-  font-family:'DM Sans',sans-serif;font-size:.9rem;
-  background:var(--panel);border:1px solid var(--border);border-radius:var(--r);
-  color:var(--white);padding:0 14px 0 42px;height:46px;
-  outline:none;transition:border-color .2s,box-shadow .2s;
-}
-.search-input::placeholder{color:var(--dim)}
-.search-input:focus{border-color:rgba(192,154,80,.5);box-shadow:0 0 0 3px rgba(192,154,80,.08)}
-
-/* ─── Color group tiles ─── */
-.color-tiles{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(76px,1fr));
-  gap:8px;margin-bottom:6px;
-}
-.color-tile{
-  background:var(--panel);border:1px solid var(--border);border-radius:10px;
-  padding:10px 6px 8px;cursor:pointer;
-  display:flex;flex-direction:column;align-items:center;gap:5px;
-  transition:border-color .18s,background .18s,transform .15s;
-  -webkit-tap-highlight-color:transparent;
-}
-.color-tile:hover{border-color:rgba(192,154,80,.4);background:rgba(255,255,255,.07);transform:translateY(-1px)}
-.color-tile.active{border-color:var(--gold);background:rgba(192,154,80,.12);box-shadow:0 0 0 1px var(--gold-dk)}
-.color-tile.active .tile-label{color:var(--gold-lt)}
-.tile-swatch{width:32px;height:32px;border-radius:50%;border:1.5px solid rgba(255,255,255,.1)}
-.tile-label{font-size:.58rem;color:var(--muted);text-align:center;line-height:1.3;white-space:nowrap}
-
-/* ─── Gem card grid ─── */
-.gem-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(110px,1fr));
-  gap:10px;
-  max-height:420px;overflow-y:auto;
-  padding:2px 2px 8px;
-  scrollbar-width:thin;scrollbar-color:rgba(192,154,80,.18) transparent;
-}
-.gem-grid::-webkit-scrollbar{width:4px}
-.gem-grid::-webkit-scrollbar-thumb{background:rgba(192,154,80,.2);border-radius:4px}
-.gem-grid.search-mode{max-height:none}
-
-.gem-card{
-  background:var(--panel);border:1px solid var(--border);border-radius:10px;
-  overflow:hidden;cursor:pointer;
-  transition:border-color .18s,transform .15s,box-shadow .18s;
-  -webkit-tap-highlight-color:transparent;
-}
-.gem-card:hover{border-color:rgba(192,154,80,.4);transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
-.gem-card.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold-dk),0 4px 20px rgba(192,154,80,.15)}
-.gem-card.hidden{display:none}
-
-.gem-photo{
-  width:100%;aspect-ratio:1;overflow:hidden;position:relative;
-  background:var(--bg3);
-}
-.gem-photo img{
-  width:100%;height:100%;object-fit:cover;display:block;
-  transition:transform .3s ease;
-}
-.gem-card:hover .gem-photo img{transform:scale(1.06)}
-.gem-photo .swatch-fallback{
-  width:100%;height:100%;
-  display:flex;align-items:center;justify-content:center;
-}
-.gem-info{padding:7px 8px 8px}
-.gem-name{
-  font-family:'Noto Sans JP',sans-serif;
-  font-size:.72rem;font-weight:500;color:var(--white);
-  line-height:1.3;word-break:break-all;
-}
-.gem-sg{
-  font-family:'DM Mono',monospace;font-size:.58rem;
-  color:var(--dim);margin-top:2px;
-}
-.gem-card.active .gem-name{color:var(--gold-lt)}
-.gem-card.active .gem-sg{color:var(--gold-dk)}
-
-/* Selected gem display */
-.gem-selected-banner{
-  display:none;
-  background:rgba(192,154,80,.07);border:1px solid rgba(192,154,80,.25);
-  border-radius:10px;padding:12px 14px;margin-bottom:16px;
-  align-items:center;gap:12px;
-}
-.gem-selected-banner.show{display:flex}
-.gem-selected-thumb{
-  width:48px;height:48px;border-radius:8px;overflow:hidden;flex-shrink:0;
-  background:var(--bg3);
-}
-.gem-selected-thumb img{width:100%;height:100%;object-fit:cover}
-.gem-selected-info{flex:1;min-width:0}
-.gem-selected-name{font-family:'Noto Sans JP',sans-serif;font-size:.95rem;font-weight:500;color:var(--white)}
-.gem-selected-desc{font-size:.7rem;color:var(--muted);margin-top:2px;line-height:1.4}
-.gem-selected-sg{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--gold-dk);margin-top:4px}
-.gem-change-btn{
-  background:none;border:1px solid var(--border);border-radius:7px;
-  color:var(--dim);font-size:.62rem;font-family:'DM Mono',monospace;
-  letter-spacing:.06em;padding:4px 10px;cursor:pointer;
-  transition:color .15s,border-color .15s;white-space:nowrap;flex-shrink:0;
-}
-.gem-change-btn:hover{color:var(--white);border-color:rgba(255,255,255,.25)}
-
-/* ─── Cut grid ─── */
-.cut-group{margin-bottom:14px}
-.cut-group-title{
-  font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;
-  color:var(--dim);margin-bottom:8px;font-family:'DM Mono',monospace;
-}
-.cut-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(80px,1fr));
-  gap:8px;
-}
-.cut-card{
-  background:var(--panel);border:1px solid var(--border);border-radius:10px;
-  padding:10px 6px 8px;cursor:pointer;
-  transition:border-color .18s,background .18s,transform .15s,box-shadow .18s;
-  display:flex;flex-direction:column;align-items:center;gap:6px;
-  text-align:center;-webkit-tap-highlight-color:transparent;
-}
-.cut-card:hover{border-color:rgba(192,154,80,.4);background:rgba(255,255,255,.07);transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
-.cut-card.active{border-color:var(--gold);background:rgba(192,154,80,.1);box-shadow:0 0 0 1px var(--gold-dk),0 4px 20px rgba(192,154,80,.15)}
-.cut-card .cut-svg{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
-.cut-card .cut-name{font-size:.62rem;color:var(--muted);line-height:1.3;word-break:keep-all}
-.cut-card.active .cut-name{color:var(--gold-lt)}
-
-/* ─── Dimension fields ─── */
-.dim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-.dim-field{display:flex;flex-direction:column;gap:5px}
-.dim-label{font-size:.65rem;letter-spacing:.1em;color:var(--muted)}
-.dim-input{
-  width:100%;
-  font-family:'DM Mono',monospace;font-size:.95rem;letter-spacing:.05em;
-  background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:9px;
-  color:var(--white);padding:0 14px;height:46px;
-  outline:none;transition:border-color .2s,box-shadow .2s;appearance:none;
-  -moz-appearance:textfield;
-}
-.dim-input::-webkit-inner-spin-button,.dim-input::-webkit-outer-spin-button{-webkit-appearance:none}
-.dim-input::placeholder{color:var(--dim)}
-.dim-input:focus{border-color:rgba(192,154,80,.5);box-shadow:0 0 0 3px rgba(192,154,80,.08)}
-
-/* ─── Buttons ─── */
-.btn-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;margin-top:8px;align-items:end}
-.btn{
-  height:56px;display:flex;align-items:center;justify-content:center;gap:8px;
-  border:none;border-radius:var(--r);
-  font-family:'Cormorant Garamond',serif;font-size:1.1rem;letter-spacing:.12em;
-  cursor:pointer;transition:transform .15s,box-shadow .18s,opacity .15s;
-}
-.btn:active{transform:scale(.97)}
-.btn-calc{
-  background:linear-gradient(135deg,#2a4a35 0%,#1a3628 50%,#0f2219 100%);
-  border:1px solid rgba(192,154,80,.35);color:var(--gold-lt);
-  box-shadow:0 4px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);
-}
-.btn-calc:hover{box-shadow:0 6px 28px rgba(192,154,80,.2),inset 0 1px 0 rgba(255,255,255,.06);border-color:rgba(192,154,80,.6)}
-.btn-reset{
-  width:56px;height:56px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
-  color:var(--muted);border-radius:var(--r);cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  transition:background .18s,border-color .18s,color .18s;
-}
-.btn-reset:hover{background:rgba(255,255,255,.09);color:var(--white);border-color:rgba(255,255,255,.2)}
-
-/* ─── Multiplier Drum ─── */
-.multiplier-drum-wrap{
-  display:flex;flex-direction:column;align-items:center;gap:4px;
-  background:rgba(192,154,80,.06);
-  border:1px solid var(--border);
-  border-radius:var(--r);
-  padding:6px 10px 8px;
-  min-width:80px;
-  height:56px;
-  justify-content:center;
-  position:relative;
-  overflow:hidden;
-}
-.multiplier-drum-wrap::before,
-.multiplier-drum-wrap::after{
-  content:'';
-  position:absolute;left:0;right:0;height:14px;z-index:2;pointer-events:none;
-}
-.multiplier-drum-wrap::before{
-  top:0;
-  background:linear-gradient(to bottom, rgba(10,12,11,.9) 0%, transparent 100%);
-}
-.multiplier-drum-wrap::after{
-  bottom:0;
-  background:linear-gradient(to top, rgba(10,12,11,.9) 0%, transparent 100%);
-}
-.drum-label{
-  font-family:'DM Mono',monospace;font-size:.48rem;letter-spacing:.2em;text-transform:uppercase;
-  color:var(--gold-dk);line-height:1;margin-bottom:2px;
-}
-.drum-value-row{
-  display:flex;align-items:center;gap:0;
-}
-.drum-btn{
-  background:none;border:none;cursor:pointer;
-  color:var(--gold-dk);padding:0 4px;
-  display:flex;align-items:center;justify-content:center;
-  transition:color .15s,transform .1s;
-  -webkit-tap-highlight-color:transparent;
-  font-size:.7rem;line-height:1;
-}
-.drum-btn:hover{color:var(--gold)}
-.drum-btn:active{transform:scale(.85)}
-
-.drum-viewport{
-  width:48px;height:30px;
-  overflow:hidden;
-  position:relative;
-}
-.drum-track{
-  display:flex;flex-direction:column;
-  transition:transform 0.22s cubic-bezier(0.4,0,0.2,1);
-  will-change:transform;
-}
-.drum-item{
-  height:30px;
-  display:flex;align-items:center;justify-content:center;
-  font-family:'DM Mono',monospace;font-size:1rem;font-weight:500;
-  color:var(--gold-lt);letter-spacing:.04em;
-  flex-shrink:0;
-  user-select:none;
-}
-.drum-item.dim{color:var(--gold-dk);font-size:.8rem;}
-.drum-item.far-dim{color:rgba(192,154,80,.2);font-size:.65rem;}
-
-/* ─── Result panel ─── */
-.result-panel{
-  background:linear-gradient(135deg,rgba(192,154,80,.08) 0%,rgba(14,20,14,.6) 100%);
-  border:1px solid var(--border);border-radius:16px;padding:28px 24px;
-  text-align:center;position:relative;overflow:hidden;
-  transition:border-color .4s,box-shadow .4s;
-}
-.result-panel::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:1px;
-  background:linear-gradient(90deg,transparent,var(--gold-dk) 30%,var(--gold) 50%,var(--gold-dk) 70%,transparent);
-}
-.result-panel.has-value{border-color:rgba(192,154,80,.4);box-shadow:0 0 40px rgba(192,154,80,.08)}
-.result-label{font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold-dk);margin-bottom:16px}
-.result-values{display:flex;align-items:baseline;justify-content:center;gap:12px;flex-wrap:wrap}
-.result-main{font-family:'Cormorant Garamond',serif;font-size:clamp(2.4rem,8vw,3.8rem);font-weight:300;color:var(--gold-lt);letter-spacing:.04em;line-height:1}
-.result-main .unit{font-size:.45em;color:var(--gold);letter-spacing:.15em;margin-left:4px}
-.result-divider{font-size:1.5rem;color:var(--border2);font-weight:300}
-.result-ct{font-family:'Cormorant Garamond',serif;font-size:clamp(1.6rem,5vw,2.6rem);font-weight:300;color:var(--muted);letter-spacing:.04em;line-height:1}
-.result-ct .unit{font-size:.45em;color:rgba(245,240,232,.35);letter-spacing:.15em;margin-left:4px}
-.result-calib-note{font-size:.65rem;color:var(--dim);margin-top:12px;font-family:'DM Mono',monospace;letter-spacing:.05em}
-.result-gem-name{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.88rem;color:var(--gold-dk);margin-top:4px;letter-spacing:.08em}
-
-/* ─── Admin link ─── */
-.admin-link{text-align:right;font-size:.68rem;margin-top:20px;font-family:'DM Mono',monospace;letter-spacing:.06em}
-.admin-link a{color:var(--dim);text-decoration:none;transition:color .2s}
-.admin-link a:hover{color:var(--gold-dk)}
-
-/* ─── Mobile ─── */
-@media(max-width:480px){
-  .color-tiles{grid-template-columns:repeat(5,1fr)}
-  .gem-grid{grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}
-  .cut-grid{grid-template-columns:repeat(4,1fr)}
-  .dim-grid{grid-template-columns:1fr 1fr}
-  .btn-row{grid-template-columns:auto 1fr auto}
-  .multiplier-drum-wrap{min-width:72px}
+@media (max-width: 480px) {
+  .page-header { padding: 18px 16px; }
+  .wrap { padding: 12px 10px 26px; }
+  .panel-header, .panel-body { padding-inline: 12px; }
+  .color-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .color-tile { justify-content: center; gap: 4px; padding-inline: 4px; font-size: .75rem; white-space: normal; }
+  .tile-swatch { flex: none; }
+  .gem-grid { grid-template-columns: repeat(auto-fill, minmax(103px, 1fr)); max-height: 400px; }
 }
 </style>
 </head>
 <body>
-
-<div class="page-header">
-  <div class="header-eyebrow">SGC GROUP — Gemological Tools</div>
-  <div class="header-title"><em>宝石</em>重量計算</div>
-  <div class="header-sub">GEMSTONE WEIGHT ESTIMATOR</div>
-  <div class="header-orn"><div class="orn-gem"></div></div>
-</div>
-
-<div class="wrap">
-
-  <!-- ═══ STEP 1: 石を選ぶ ═══ -->
-  <div class="section" id="sectionGem">
-    <div class="section-label">
-      <span class="step-badge">1</span>
-      石の種類 · Gemstone
-    </div>
-
-    <!-- Search -->
-    <div class="search-wrap">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <input class="search-input" id="searchInput" type="text" placeholder="石の名前で検索…">
-    </div>
-
-    <!-- Color tiles -->
-    <div class="color-tiles" id="colorTiles"></div>
-
-    <!-- Gem card grid -->
-    <div class="gem-grid" id="gemGrid"></div>
-
-    <!-- Selected gem banner (shown after selection) -->
-    <div class="gem-selected-banner" id="gemBanner">
-      <div class="gem-selected-thumb" id="bannerThumb"></div>
-      <div class="gem-selected-info">
-        <div class="gem-selected-name" id="bannerName"></div>
-        <div class="gem-selected-desc" id="bannerDesc"></div>
-        <div class="gem-selected-sg" id="bannerSg"></div>
-      </div>
-      <button class="gem-change-btn" onclick="showGemGrid()">変更</button>
-    </div>
-  </div>
-
-  <!-- ═══ STEP 2: カットを選ぶ ═══ -->
-  <div class="section" id="sectionCut">
-    <div class="section-label">
-      <span class="step-badge">2</span>
-      カットの形 · Cut Shape
-    </div>
-    <div id="cutGroups"></div>
-  </div>
-
-  <!-- ═══ STEP 3: 寸法と計算 ═══ -->
-  <div class="section" id="sectionDim">
-    <div class="section-label">
-      <span class="step-badge">3</span>
-      寸法入力 · Measurements (mm)
-    </div>
-    <div class="dim-grid" id="dimGrid"></div>
-
-    <!-- btn-row: multiplier | calc | reset -->
-    <div class="btn-row" style="margin-top:14px">
-
-      <!-- Multiplier Drum -->
-      <div class="multiplier-drum-wrap" id="multiplierDrum" title="掛け率">
-        <div class="drum-label">掛け率</div>
-        <div class="drum-value-row">
-          <button class="drum-btn" id="drumDown" aria-label="減らす">&#9650;</button>
-          <div class="drum-viewport" id="drumViewport" data-no-pull-refresh>
-            <div class="drum-track" id="drumTrack"></div>
-          </div>
-          <button class="drum-btn" id="drumUp" aria-label="増やす">&#9660;</button>
+<header class="page-header"><h1>色石重量検索</h1></header>
+<main class="wrap">
+  <section class="panel" aria-labelledby="catalogTitle">
+    <header class="panel-header"><h2 id="catalogTitle">色石図鑑</h2></header>
+    <div class="panel-body">
+      <div id="catalogList">
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input class="search-input" id="searchInput" type="search" aria-label="石の名前で検索" placeholder="石の名前で検索">
         </div>
+        <div class="color-tiles" id="colorTiles" role="group" aria-label="色で絞り込む"></div>
+        <div class="catalog-tools">
+          <p id="gemCount" role="status"></p>
+          <label><input type="checkbox" id="photosOnly">写真あり</label>
+        </div>
+        <div class="gem-grid" id="gemGrid"></div>
+        <p class="empty-state" id="gemEmpty" hidden>条件に合う石が見つかりません。</p>
       </div>
-
-      <button class="btn btn-calc" id="calcBtn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
-        重量を計算する
-      </button>
-      <button class="btn-reset" id="resetBtn" title="リセット">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.65"/></svg>
-      </button>
+      <article id="gemBanner" aria-labelledby="bannerName" hidden>
+        <div class="detail-header">
+          <h3 id="bannerName" tabindex="-1"></h3>
+          <button class="secondary-btn" id="gemBackBtn" type="button">一覧に戻る</button>
+        </div>
+        <figure class="gem-figure">
+          <div class="photo-frame" id="bannerPhoto"></div>
+          <figcaption class="photo-credit" id="bannerCredit" hidden></figcaption>
+        </figure>
+        <p class="gem-description" id="bannerDesc"></p>
+        <dl class="gem-facts">
+          <div><dt>標準比重</dt><dd id="bannerSg"></dd></div>
+          <div><dt>比重の範囲</dt><dd id="bannerSgRange"></dd></div>
+        </dl>
+      </article>
     </div>
-  </div>
+  </section>
 
-  <!-- ═══ Result ═══ -->
-  <div class="result-panel" id="resultPanel">
-    <div class="result-label">Estimated Weight · 推定重量</div>
-    <div class="result-values">
-      <div class="result-main"><span id="resultG">0.000</span><span class="unit">g</span></div>
-      <div class="result-divider">/</div>
-      <div class="result-ct"><span id="resultCt">0.000</span><span class="unit">ct</span></div>
+  <section class="panel" aria-labelledby="weightTitle">
+    <header class="panel-header"><h2 id="weightTitle">重量計算</h2></header>
+    <div class="panel-body">
+      <dl class="weight-stone"><dt>選択中の石</dt><dd id="weightStone"></dd></dl>
+      <h3 class="weight-heading" id="cutHeading">カットの形</h3>
+      <div id="cutGroups" role="group" aria-labelledby="cutHeading"></div>
+      <form id="weightForm" novalidate>
+        <div class="dim-grid" id="dimGrid"></div>
+        <div class="form-actions">
+          <div class="multiplier-field">
+            <label for="multiplierSelect">掛け率</label>
+            <select class="multiplier-select" id="multiplierSelect"></select>
+          </div>
+          <button class="btn-calc" type="submit">重量を計算する</button>
+          <button class="secondary-btn" id="resetBtn" type="button">リセット</button>
+        </div>
+      </form>
+      <div class="result-panel" id="resultPanel" role="status" aria-atomic="true">
+        <h3 class="result-label">推定重量</h3>
+        <div class="result-values">
+          <span><span id="resultG">0.000</span><span class="unit">g</span></span>
+          <span class="result-divider" aria-hidden="true">/</span>
+          <span><span id="resultCt">0.000</span><span class="unit">ct</span></span>
+        </div>
+        <div class="result-gem-name" id="resultGemName"></div>
+        <div class="result-calib-note" id="calibNote"></div>
+      </div>
+      <div class="admin-link"><a href="register.html">補正データ登録（管理者用）</a></div>
     </div>
-    <div class="result-gem-name" id="resultGemName"></div>
-    <div class="result-calib-note" id="calibNote"></div>
-  </div>
-
-  <div class="admin-link"><a href="register.html">▸ 補正データ登録 (管理者用)</a></div>
-</div>
+  </section>
+</main>
 
 <script src="portal-frame-bridge.js"></script>
+<script src="image/gemstones/photos.js"></script>
 <script>
-// ══════════════════════════════════════════════════
-//  直接URLマップ: 各宝石IDに対して Wikimedia Commons の
-//  カットされたルース宝石画像URLを直接指定
-//  画像は thumb/320px サイズを使用
-// ══════════════════════════════════════════════════
-const GEM_DIRECT_IMAGES = {
-  diamond:       "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/PSM_V44_D068_Diamond.jpg/320px-PSM_V44_D068_Diamond.jpg",
-  ruby:          "https://upload.wikimedia.org/wikipedia/commons/4/4d/Ruby-Diamond-88757.gif",
-  sapphire:      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Cut_sapphire.jpg/320px-Cut_sapphire.jpg",
-  emerald:       "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Esmeralda_Emerald_Envy_14x10.jpg/320px-Esmeralda_Emerald_Envy_14x10.jpg",
-  aquamarine:    "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Aquamarine_gem.jpg/320px-Aquamarine_gem.jpg",
-  alexandrite:   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Alexandrite_gems.jpg/320px-Alexandrite_gems.jpg",
-  amethyst:      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Cut_amethyst.jpg/320px-Cut_amethyst.jpg",
-  ametrine:      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Ametrine_gem.jpg/320px-Ametrine_gem.jpg",
-  andalusite:    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Andalusite_gem.jpg/320px-Andalusite_gem.jpg",
-  apatite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Apatite_gem.jpg/320px-Apatite_gem.jpg",
-  amber:         "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Amber_gem.jpg/320px-Amber_gem.jpg",
-  axinite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Axinite_gem.jpg/320px-Axinite_gem.jpg",
-  benitoite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Benitoite_gem.jpg/320px-Benitoite_gem.jpg",
-  beryl:         "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Beryl.jpg/320px-Beryl.jpg",
-  brazilianite:  "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Brazilianite_gem.jpg/320px-Brazilianite_gem.jpg",
-  carnelian:     "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Carnelian_agate_gemstone.jpg/320px-Carnelian_agate_gemstone.jpg",
-  cassiterite:   "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Cassiterite_gem.jpg/320px-Cassiterite_gem.jpg",
-  cat_eye_chrysoberyl: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Cat%27s_eye_chrysoberyl_gem.jpg/320px-Cat%27s_eye_chrysoberyl_gem.jpg",
-  chalcedony:    "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Chalcedony_gem.jpg/320px-Chalcedony_gem.jpg",
-  charoite:      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Charoite_gem.jpg/320px-Charoite_gem.jpg",
-  chrome_diopside: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Chrome_diopside_gem.jpg/320px-Chrome_diopside_gem.jpg",
-  chrome_tourmaline: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Chrome_tourmaline.jpg/320px-Chrome_tourmaline.jpg",
-  chrysoberyl:   "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Chrysoberyl_gem.jpg/320px-Chrysoberyl_gem.jpg",
-  chrysoprase:   "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Chrysoprase_gem.jpg/320px-Chrysoprase_gem.jpg",
-  citrine:       "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Citrine_gem.jpg/320px-Citrine_gem.jpg",
-  clinohumite:   "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Clinohumite_gem.jpg/320px-Clinohumite_gem.jpg",
-  cobaltite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Cobaltite_gem.jpg/320px-Cobaltite_gem.jpg",
-  conch_pearl:   "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Conch_pearl.jpg/320px-Conch_pearl.jpg",
-  coral:         "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Red_coral_gem.jpg/320px-Red_coral_gem.jpg",
-  cubic_zirconia_synth: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/CubicZirconia.jpg/320px-CubicZirconia.jpg",
-  cuprite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Cuprite_gem.jpg/320px-Cuprite_gem.jpg",
-  danburite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Danburite_gem.jpg/320px-Danburite_gem.jpg",
-  demantoid:     "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Demantoid_garnet.jpg/320px-Demantoid_garnet.jpg",
-  diaspore:      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Diaspore_gem.jpg/320px-Diaspore_gem.jpg",
-  diopside:      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Diopside_gem.jpg/320px-Diopside_gem.jpg",
-  dumortierite:  "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Dumortierite_gem.jpg/320px-Dumortierite_gem.jpg",
-  enstatite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Enstatite_gem.jpg/320px-Enstatite_gem.jpg",
-  epidote:       "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Epidote_gem.jpg/320px-Epidote_gem.jpg",
-  euclase:       "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Euclase_gem.jpg/320px-Euclase_gem.jpg",
-  fabulite:      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Strontium_titanate_gem.jpg/320px-Strontium_titanate_gem.jpg",
-  feldspar_sunstone: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Sunstone_gem.jpg/320px-Sunstone_gem.jpg",
-  fire_agate:    "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Fire_agate.jpg/320px-Fire_agate.jpg",
-  fire_opal:     "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Fire_opal_gem.jpg/320px-Fire_opal_gem.jpg",
-  fluorite:      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Fluorite_gem.jpg/320px-Fluorite_gem.jpg",
-  forsterite:    "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Forsterite_gem.jpg/320px-Forsterite_gem.jpg",
-  garnet_almandine: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Almandine_garnet.jpg/320px-Almandine_garnet.jpg",
-  garnet_grossular: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Grossular_garnet.jpg/320px-Grossular_garnet.jpg",
-  garnet_hessonite: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Hessonite_garnet.jpg/320px-Hessonite_garnet.jpg",
-  garnet_malaia: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Malaia_garnet.jpg/320px-Malaia_garnet.jpg",
-  garnet_mandarin: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Mandarin_garnet.jpg/320px-Mandarin_garnet.jpg",
-  garnet_pyrope: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Pyrope_gem.jpg/320px-Pyrope_gem.jpg",
-  garnet_rhodolite: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Rhodolite_garnet.jpg/320px-Rhodolite_garnet.jpg",
-  garnet_spessartite: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/Spessartine_gem.jpg/320px-Spessartine_gem.jpg",
-  garnet_tsavorite: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Tsavorite_garnet.jpg/320px-Tsavorite_garnet.jpg",
-  garnet_uvarovite: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Uvarovite_garnet.jpg/320px-Uvarovite_garnet.jpg",
-  gaspeite:      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Gaspeite_gem.jpg/320px-Gaspeite_gem.jpg",
-  goshenite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Goshenite.jpg/320px-Goshenite.jpg",
-  heliodor:      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Heliodor.jpg/320px-Heliodor.jpg",
-  hematite:      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Hematite_gem.jpg/320px-Hematite_gem.jpg",
-  hessonite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Hessonite_garnet.jpg/320px-Hessonite_garnet.jpg",
-  hiddenite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Hiddenite_gem.jpg/320px-Hiddenite_gem.jpg",
-  howlite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Howlite_gem.jpg/320px-Howlite_gem.jpg",
-  hypersthene:   "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Hypersthene_gem.jpg/320px-Hypersthene_gem.jpg",
-  idocrase:      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Vesuvianite_gem.jpg/320px-Vesuvianite_gem.jpg",
-  iolite:        "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Iolite_gem.jpg/320px-Iolite_gem.jpg",
-  ivory:         "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Ivory_gem.jpg/320px-Ivory_gem.jpg",
-  jadeite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Jadeite_gem.jpg/320px-Jadeite_gem.jpg",
-  jasper:        "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Jasper_gem.jpg/320px-Jasper_gem.jpg",
-  jeremejevite:  "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Jeremejevite_gem.jpg/320px-Jeremejevite_gem.jpg",
-  jet:           "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Jet_gem.jpg/320px-Jet_gem.jpg",
-  kornerupine:   "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Kornerupine_gem.jpg/320px-Kornerupine_gem.jpg",
-  kunzite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Kunzite_gem.jpg/320px-Kunzite_gem.jpg",
-  kyanite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Kyanite_gem.jpg/320px-Kyanite_gem.jpg",
-  labradorite:   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Labradorite_gem.jpg/320px-Labradorite_gem.jpg",
-  lapis_lazuli:  "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Lapis_lazuli_gem.jpg/320px-Lapis_lazuli_gem.jpg",
-  larimar:       "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Larimar_gem.jpg/320px-Larimar_gem.jpg",
-  lazulite:      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Lazulite_gem.jpg/320px-Lazulite_gem.jpg",
-  lepidolite:    "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Lepidolite_gem.jpg/320px-Lepidolite_gem.jpg",
-  malachite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Malachite_gem.jpg/320px-Malachite_gem.jpg",
-  moldavite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Moldavite_gem.jpg/320px-Moldavite_gem.jpg",
-  moonstone:     "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Moonstone_gem.jpg/320px-Moonstone_gem.jpg",
-  morganite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Morganite.jpg/320px-Morganite.jpg",
-  musgravite:    "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Musgravite_gem.jpg/320px-Musgravite_gem.jpg",
-  nephrite:      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Nephrite_gem.jpg/320px-Nephrite_gem.jpg",
-  obsidian:      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Obsidian_gem.jpg/320px-Obsidian_gem.jpg",
-  onyx:          "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Onyx_gem.jpg/320px-Onyx_gem.jpg",
-  opal_black:    "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Black_opal.jpg/320px-Black_opal.jpg",
-  opal_boulder:  "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Boulder_opal.jpg/320px-Boulder_opal.jpg",
-  opal_crystal:  "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Crystal_opal.jpg/320px-Crystal_opal.jpg",
-  opal_white:    "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/White_opal.jpg/320px-White_opal.jpg",
-  orthoclase:    "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Orthoclase_gem.jpg/320px-Orthoclase_gem.jpg",
-  painite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Painite_gem.jpg/320px-Painite_gem.jpg",
-  pearl:         "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Pearl_gem.jpg/320px-Pearl_gem.jpg",
-  pearl_mabe:    "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Mabe_pearl.jpg/320px-Mabe_pearl.jpg",
-  peridot:       "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Peridot_gem.jpg/320px-Peridot_gem.jpg",
-  phenakite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Phenakite_gem.jpg/320px-Phenakite_gem.jpg",
-  pietersite:    "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Pietersite_gem.jpg/320px-Pietersite_gem.jpg",
-  prasiolite:    "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Prasiolite.jpg/320px-Prasiolite.jpg",
-  prehnite:      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Prehnite_gem.jpg/320px-Prehnite_gem.jpg",
-  pyrite:        "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Pyrite_gem.jpg/320px-Pyrite_gem.jpg",
-  pyromorphite:  "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Pyromorphite_gem.jpg/320px-Pyromorphite_gem.jpg",
-  quartz:        "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Quartz_gem.jpg/320px-Quartz_gem.jpg",
-  rhodochrosite: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Rhodochrosite_gem.jpg/320px-Rhodochrosite_gem.jpg",
-  rhodolite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Rhodolite_garnet.jpg/320px-Rhodolite_garnet.jpg",
-  rhodonite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Rhodonite_gem.jpg/320px-Rhodonite_gem.jpg",
-  rose_quartz:   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Rose_quartz_gem.jpg/320px-Rose_quartz_gem.jpg",
-  rubellite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Rubellite_gem.jpg/320px-Rubellite_gem.jpg",
-  rutile:        "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Rutile_gem.jpg/320px-Rutile_gem.jpg",
-  rutilated_quartz: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Rutilated_quartz_gem.jpg/320px-Rutilated_quartz_gem.jpg",
-  sapphire_padparadscha: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Padparadscha.jpg/320px-Padparadscha.jpg",
-  sapphire_star: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Star_sapphire_gem.jpg/320px-Star_sapphire_gem.jpg",
-  scapolite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Scapolite_gem.jpg/320px-Scapolite_gem.jpg",
-  shell_cameo:   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Shell_cameo.jpg/320px-Shell_cameo.jpg",
-  sinhalite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Sinhalite_gem.jpg/320px-Sinhalite_gem.jpg",
-  smithsonite:   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Smithsonite_gem.jpg/320px-Smithsonite_gem.jpg",
-  sodalite:      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Sodalite_gem.jpg/320px-Sodalite_gem.jpg",
-  sphalerite:    "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Sphalerite_gem.jpg/320px-Sphalerite_gem.jpg",
-  sphene:        "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Sphene_titanite.jpg/320px-Sphene_titanite.jpg",
-  spinel:        "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Red_spinel.jpg/320px-Red_spinel.jpg",
-  spinel_blue:   "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Blue_spinel_gem.jpg/320px-Blue_spinel_gem.jpg",
-  spodumene:     "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Kunzite_gem.jpg/320px-Kunzite_gem.jpg",
-  star_ruby:     "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Star_ruby.jpg/320px-Star_ruby.jpg",
-  staurolite:    "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Staurolite_gem.jpg/320px-Staurolite_gem.jpg",
-  sugilite:      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Sugilite_gem.jpg/320px-Sugilite_gem.jpg",
-  sunstone:      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Sunstone_gem.jpg/320px-Sunstone_gem.jpg",
-  tanzanite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Tanzanite_gem.jpg/320px-Tanzanite_gem.jpg",
-  tiger_eye:     "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Tiger_eye_gem.jpg/320px-Tiger_eye_gem.jpg",
-  topaz:         "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Topaz_gem.jpg/320px-Topaz_gem.jpg",
-  topaz_imperial:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Imperial_topaz.jpg/320px-Imperial_topaz.jpg",
-  tourmaline:    "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Tourmaline_gem.jpg/320px-Tourmaline_gem.jpg",
-  tourmaline_blue: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Indicolite_tourmaline.jpg/320px-Indicolite_tourmaline.jpg",
-  tourmaline_green: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Green_tourmaline.jpg/320px-Green_tourmaline.jpg",
-  tourmaline_paraiba: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Paraiba_tourmaline.jpg/320px-Paraiba_tourmaline.jpg",
-  tourmaline_watermelon: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Watermelon_tourmaline.jpg/320px-Watermelon_tourmaline.jpg",
-  tremolite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Tremolite_gem.jpg/320px-Tremolite_gem.jpg",
-  tsavorite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Tsavorite_garnet.jpg/320px-Tsavorite_garnet.jpg",
-  turquoise:     "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Turquoise_gem.jpg/320px-Turquoise_gem.jpg",
-  unakite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Unakite_gem.jpg/320px-Unakite_gem.jpg",
-  variscite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Variscite_gem.jpg/320px-Variscite_gem.jpg",
-  vesuvianite:   "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Vesuvianite_gem.jpg/320px-Vesuvianite_gem.jpg",
-  vivianite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Vivianite_gem.jpg/320px-Vivianite_gem.jpg",
-  wardite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Wardite_gem.jpg/320px-Wardite_gem.jpg",
-  williamsite:   "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Serpentine_gem.jpg/320px-Serpentine_gem.jpg",
-  willemite:     "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Willemite_gem.jpg/320px-Willemite_gem.jpg",
-  zircon_blue:   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Blue_zircon_gem.jpg/320px-Blue_zircon_gem.jpg",
-  zircon_colorless: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Colorless_zircon_gem.jpg/320px-Colorless_zircon_gem.jpg",
-  zircon_orange: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Orange_zircon_gem.jpg/320px-Orange_zircon_gem.jpg",
-  zircon_red:    "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Red_zircon_gem.jpg/320px-Red_zircon_gem.jpg",
-  zoisite:       "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Tanzanite_gem.jpg/320px-Tanzanite_gem.jpg",
-};
-
-// ── フォールバック用: Wikimedia API でルース宝石画像を検索する改善版
-// 検索キーワードを「ファセット宝石」「カット石」に特化し、
-// 標本・岩石・原石の画像を除外するフィルタを追加
-const GEM_SEARCH_KEYWORDS = {
-  diamond:       "faceted diamond gemstone loose",
-  ruby:          "faceted ruby loose gemstone",
-  sapphire:      "blue sapphire faceted loose",
-  emerald:       "emerald faceted loose gemstone",
-  aquamarine:    "aquamarine faceted cut gem",
-  alexandrite:   "alexandrite faceted gem loose",
-  amethyst:      "amethyst faceted cut gem",
-  ametrine:      "ametrine faceted gem",
-  andalusite:    "andalusite faceted gem",
-  apatite:       "apatite faceted gemstone",
-  amber:         "amber polished gem cabochon",
-  beryl:         "beryl faceted gem",
-  carnelian:     "carnelian polished cabochon",
-  chalcedony:    "chalcedony cabochon polished",
-  citrine:       "citrine faceted cut gem",
-  demantoid:     "demantoid garnet faceted",
-  emerald:       "emerald cut faceted",
-  garnet_almandine: "almandine garnet faceted",
-  garnet_tsavorite: "tsavorite garnet faceted",
-  iolite:        "iolite faceted gem",
-  jadeite:       "jadeite jade polished",
-  kunzite:       "kunzite faceted gem",
-  kyanite:       "kyanite faceted gem",
-  morganite:     "morganite faceted gem",
-  moonstone:     "moonstone cabochon gem",
-  opal_black:    "black opal gem",
-  opal_white:    "white opal gem",
-  pearl:         "pearl gem",
-  peridot:       "peridot faceted gem",
-  rose_quartz:   "rose quartz faceted",
-  ruby:          "ruby faceted gem loose",
-  sapphire:      "sapphire faceted gem loose",
-  spinel:        "spinel faceted gem",
-  tanzanite:     "tanzanite faceted gem",
-  topaz:         "topaz faceted gem",
-  tourmaline:    "tourmaline faceted gem",
-  turquoise:     "turquoise cabochon gem",
-  zircon_blue:   "zircon faceted gem blue",
-};
-
-const DIRECT_IMAGE_FORCE_FALLBACK_IDS = new Set([
-  'beryl'
-]);
-
-const IMAGE_EXCLUDE_WORDS = [
-  'rough', 'crystal_cluster', 'mineral_specimen', 'matrix',
-  'formation', 'druse', 'specimen', 'crystal_on', 'raw',
-  'native_', 'deposit', 'outcrop', 'vein', 'aggregate',
-  'cluster', 'rock', 'mineral', 'museum', 'collection',
-  'pendant', 'necklace', 'ring', 'bracelet', 'earring',
-  'brooch', 'carving', 'cameo', 'bead', 'beads', 'mounted'
-];
-
-const IMAGE_PREFER_WORDS = [
-  'faceted', 'cut', 'gem', 'loose', 'cabochon', 'polished',
-  '_gem', 'gemstone'
-];
-
-function getImageFilename(url) {
-  if (!url) return '';
-  try {
-    return decodeURIComponent(String(url).split('/').pop() || '').toLowerCase();
-  } catch (e) {
-    return String(url).split('/').pop().toLowerCase();
-  }
-}
-
-function hasExcludedImageWord(filename) {
-  return IMAGE_EXCLUDE_WORDS.some(word => filename.includes(word));
-}
-
-function shouldUseDirectImage(gemId, url) {
-  if (!url || DIRECT_IMAGE_FORCE_FALLBACK_IDS.has(gemId)) return false;
-  const filename = getImageFilename(url);
-  return !!filename && !hasExcludedImageWord(filename);
-}
-
 const GEMSTONES_DATA = [
-  {"id":"diamond","name_ja":"ダイヤモンド","sg_min":3.5,"sg_max":3.53,"sg_std":3.52,"color_group":"colorless","description":"最硬の宝石。輝きと分散の王者。地球最深部からの贈り物","color_swatch":"linear-gradient(135deg,#C0C8D0,#E8F0F8,#FFFFFF)"},
-  {"id":"ruby","name_ja":"ルビー","sg_min":3.95,"sg_max":4.1,"sg_std":4.0,"color_group":"red","description":"コランダムの赤色変種。最高級はミャンマー産ピジョンブラッド","color_swatch":"linear-gradient(135deg,#6B0000,#C0392B,#E74C3C)"},
-  {"id":"sapphire","name_ja":"サファイア","sg_min":3.9,"sg_max":4.1,"sg_std":4.0,"color_group":"blue","description":"コランダムの青色変種。カシミール産が最高峰","color_swatch":"linear-gradient(135deg,#0A1545,#1565C0,#42A5F5)"},
-  {"id":"emerald","name_ja":"エメラルド","sg_min":2.67,"sg_max":2.8,"sg_std":2.73,"color_group":"green","description":"最高級緑の宝石。コロンビア産ムゾー産が最高峰","color_swatch":"linear-gradient(135deg,#003A1A,#006B3A,#00A060)"},
-  {"id":"aquamarine","name_ja":"アクアマリン","sg_min":2.68,"sg_max":2.8,"sg_std":2.74,"color_group":"blue","description":"海水のような澄んだ青。ベリルの青色変種","color_swatch":"linear-gradient(135deg,#004D7A,#0097C4,#00C8E0)"},
-  {"id":"alexandrite","name_ja":"アレキサンドライト","sg_min":3.71,"sg_max":3.73,"sg_std":3.72,"color_group":"multi","description":"昼は緑、白熱灯下では赤に変色する奇跡の石","color_swatch":"linear-gradient(135deg,#1A6A20,#308A30,#8B1A4A)"},
-  {"id":"amethyst","name_ja":"アメジスト","sg_min":2.65,"sg_max":2.66,"sg_std":2.66,"color_group":"purple","description":"紫水晶。クォーツの紫色変種。古来から魔除けの石とされた","color_swatch":"linear-gradient(135deg,#3D0A6B,#7B1FA2,#AB47BC)"},
-  {"id":"ametrine","name_ja":"アメトリン","sg_min":2.65,"sg_max":2.66,"sg_std":2.655,"color_group":"purple","description":"アメジストとシトリンが一石に共存。ボリビア産が有名","color_swatch":"linear-gradient(135deg,#5A1A7A,#9B4DCA,#E8C030)"},
+  {"id":"diamond","name_ja":"ダイヤモンド","sg_min":3.5,"sg_max":3.53,"sg_std":3.52,"color_group":"colorless","description":"炭素からなる鉱物で、モース硬度は10。白色光を分散させ、虹色の光が見えることがあります。","color_swatch":"linear-gradient(135deg,#C0C8D0,#E8F0F8,#FFFFFF)"},
+  {"id":"ruby","name_ja":"ルビー","sg_min":3.95,"sg_max":4.1,"sg_std":4.0,"color_group":"red","description":"コランダムの赤色変種。クロムによって赤く発色し、色調は紫みの赤から橙みの赤まで幅があります。","color_swatch":"linear-gradient(135deg,#6B0000,#C0392B,#E74C3C)"},
+  {"id":"sapphire","name_ja":"サファイア","sg_min":3.9,"sg_max":4.1,"sg_std":4.0,"color_group":"blue","description":"青色を代表とするコランダムの宝石。青のほか、ピンク、黄色、緑、無色などもあります。","color_swatch":"linear-gradient(135deg,#0A1545,#1565C0,#42A5F5)"},
+  {"id":"emerald","name_ja":"エメラルド","sg_min":2.67,"sg_max":2.8,"sg_std":2.73,"color_group":"green","description":"ベリルの緑色変種。緑から青みのある緑を示し、肉眼で確認できる内包物を伴うことがよくあります。","color_swatch":"linear-gradient(135deg,#003A1A,#006B3A,#00A060)"},
+  {"id":"aquamarine","name_ja":"アクアマリン","sg_min":2.68,"sg_max":2.8,"sg_std":2.74,"color_group":"blue","description":"ベリルの変種。淡い青から緑みのある青までの色調を示します。","color_swatch":"linear-gradient(135deg,#004D7A,#0097C4,#00C8E0)"},
+  {"id":"alexandrite","name_ja":"アレキサンドライト","sg_min":3.71,"sg_max":3.73,"sg_std":3.72,"color_group":"multi","description":"光源によって色が変わるクリソベリルの変種。昼光下では緑系、白熱灯下では赤系の色を示します。","color_swatch":"linear-gradient(135deg,#1A6A20,#308A30,#8B1A4A)"},
+  {"id":"amethyst","name_ja":"アメジスト","sg_min":2.65,"sg_max":2.66,"sg_std":2.66,"color_group":"purple","description":"紫水晶とも呼ばれるクォーツの紫色変種。淡い紫から濃い紫までの色調があります。","color_swatch":"linear-gradient(135deg,#3D0A6B,#7B1FA2,#AB47BC)"},
+  {"id":"ametrine","name_ja":"アメトリン","sg_min":2.65,"sg_max":2.66,"sg_std":2.655,"color_group":"purple","description":"アメジストの紫色とシトリンの黄色が同じ石の中に現れるクォーツ。ボリビアのアナイ鉱山が知られています。","color_swatch":"linear-gradient(135deg,#5A1A7A,#9B4DCA,#E8C030)"},
   {"id":"andalusite","name_ja":"アンダルサイト","sg_min":3.13,"sg_max":3.21,"sg_std":3.17,"color_group":"brown","description":"強い多色性で赤・緑・黄が方向により見える","color_swatch":"linear-gradient(135deg,#5A3A20,#9A6840,#C09060)"},
   {"id":"apatite","name_ja":"アパタイト","sg_min":3.17,"sg_max":3.23,"sg_std":3.2,"color_group":"blue","description":"ネオンブルーから黄緑まで。パライバトルマリンに似た発色も","color_swatch":"linear-gradient(135deg,#004A6A,#1080B0,#40C0E0)"},
   {"id":"amber","name_ja":"琥珀（アンバー）","sg_min":1.03,"sg_max":1.1,"sg_std":1.06,"color_group":"orange","description":"数千万年前の樹脂が化石化。内部に虫や植物が閉じ込まることも","color_swatch":"linear-gradient(135deg,#7A4000,#C07800,#E8A800)"},
   {"id":"axinite","name_ja":"アクシナイト","sg_min":3.27,"sg_max":3.35,"sg_std":3.29,"color_group":"brown","description":"褐色から紫、グレーまで。クサビ型の結晶が特徴","color_swatch":"linear-gradient(135deg,#5A3A20,#8A6040,#B08868)"},
   {"id":"benitoite","name_ja":"ベニトアイト","sg_min":3.64,"sg_max":3.68,"sg_std":3.66,"color_group":"blue","description":"カリフォルニア州産の希少鉱物。強い蛍光と分散が特徴","color_swatch":"linear-gradient(135deg,#0A2080,#2040C0,#4080F0)"},
-  {"id":"beryl","name_ja":"ベリル","sg_min":2.68,"sg_max":2.8,"sg_std":2.74,"color_group":"green","description":"ベリル族の総称。エメラルド・アクアマリン・モルガナイトの母石","color_swatch":"linear-gradient(135deg,#2A6A40,#50AA70,#90D0A0)"},
+  {"id":"beryl","name_ja":"ベリル","sg_min":2.68,"sg_max":2.8,"sg_std":2.74,"color_group":"green","description":"緑柱石とも呼ばれる鉱物。エメラルド、アクアマリン、モルガナイトなどの変種があります。","color_swatch":"linear-gradient(135deg,#2A6A40,#50AA70,#90D0A0)"},
   {"id":"brazilianite","name_ja":"ブラジリアナイト","sg_min":2.98,"sg_max":3.01,"sg_std":2.99,"color_group":"yellow","description":"鮮やかな黄緑色。ブラジル産の国石的存在","color_swatch":"linear-gradient(135deg,#4A7A00,#80C000,#B0E820)"},
   {"id":"carnelian","name_ja":"カーネリアン","sg_min":2.58,"sg_max":2.64,"sg_std":2.61,"color_group":"orange","description":"赤橙から橙のカルセドニー。古代から印鑑や護符に使われた","color_swatch":"linear-gradient(135deg,#7A2A00,#C05000,#E87828)"},
   {"id":"cassiterite","name_ja":"カッシテライト","sg_min":6.8,"sg_max":7.1,"sg_std":6.95,"color_group":"brown","description":"錫の酸化鉱物。強い分散でダイヤに近い輝き。希少コレクター石","color_swatch":"linear-gradient(135deg,#3A2A10,#6A5020,#9A7840)"},
@@ -845,18 +535,18 @@ const GEMSTONES_DATA = [
 ];
 
 const COLOR_GROUPS = [
-  {id:'all',     label:'すべて',     swatch:'linear-gradient(135deg,#8B1A1A,#1A8B3A,#1A3A8B,#8B8B1A)',emoji:'✦'},
-  {id:'red',     label:'赤・ピンク', swatch:'linear-gradient(135deg,#6B0020,#C0392B,#FF6090)',emoji:''},
-  {id:'blue',    label:'青・水色',   swatch:'linear-gradient(135deg,#0A1545,#1565C0,#42A5F5)',emoji:''},
-  {id:'purple',  label:'紫',         swatch:'linear-gradient(135deg,#3D0A6B,#7B1FA2,#AB47BC)',emoji:''},
-  {id:'green',   label:'緑',         swatch:'linear-gradient(135deg,#003A1A,#006B3A,#40C060)',emoji:''},
-  {id:'yellow',  label:'黄・緑黄',   swatch:'linear-gradient(135deg,#5A5A00,#A0A000,#D0C020)',emoji:''},
-  {id:'orange',  label:'橙・茶橙',   swatch:'linear-gradient(135deg,#7A3A00,#C06000,#E8A000)',emoji:''},
-  {id:'brown',   label:'茶・褐色',   swatch:'linear-gradient(135deg,#3A2A10,#6A5020,#9A7840)',emoji:''},
-  {id:'colorless',label:'無色・白',  swatch:'linear-gradient(135deg,#B0B8C8,#D8E0F0,#FFFFFF)',emoji:''},
-  {id:'black',   label:'黒・グレー', swatch:'linear-gradient(135deg,#0A0A0A,#303030,#606060)',emoji:''},
-  {id:'multi',   label:'多色・変色', swatch:'linear-gradient(135deg,#C03030,#30C030,#3030C0,#C0C030)',emoji:''},
-  {id:'organic', label:'有機・特殊', swatch:'linear-gradient(135deg,#5A3000,#9A5800,#C0A060)',emoji:''},
+  {id:'all',     label:'すべて',     swatch:'linear-gradient(135deg,#8B1A1A,#1A8B3A,#1A3A8B,#8B8B1A)'},
+  {id:'red',     label:'赤・ピンク', swatch:'linear-gradient(135deg,#6B0020,#C0392B,#FF6090)'},
+  {id:'blue',    label:'青・水色',   swatch:'linear-gradient(135deg,#0A1545,#1565C0,#42A5F5)'},
+  {id:'purple',  label:'紫',         swatch:'linear-gradient(135deg,#3D0A6B,#7B1FA2,#AB47BC)'},
+  {id:'green',   label:'緑',         swatch:'linear-gradient(135deg,#003A1A,#006B3A,#40C060)'},
+  {id:'yellow',  label:'黄・緑黄',   swatch:'linear-gradient(135deg,#5A5A00,#A0A000,#D0C020)'},
+  {id:'orange',  label:'橙・茶橙',   swatch:'linear-gradient(135deg,#7A3A00,#C06000,#E8A000)'},
+  {id:'brown',   label:'茶・褐色',   swatch:'linear-gradient(135deg,#3A2A10,#6A5020,#9A7840)'},
+  {id:'colorless',label:'無色・白',  swatch:'linear-gradient(135deg,#B0B8C8,#D8E0F0,#FFFFFF)'},
+  {id:'black',   label:'黒・グレー', swatch:'linear-gradient(135deg,#0A0A0A,#303030,#606060)'},
+  {id:'multi',   label:'多色・変色', swatch:'linear-gradient(135deg,#C03030,#30C030,#3030C0,#C0C030)'},
+  {id:'organic', label:'有機・特殊', swatch:'linear-gradient(135deg,#5A3000,#9A5800,#C0A060)'},
 ];
 
 const CUTS = [
@@ -933,568 +623,168 @@ const CUT_SVGS = {
   mabe_pearl:`<svg viewBox="0 0 44 44" fill="none"><ellipse cx="22" cy="28" rx="16" ry="11" stroke="#C09A50" stroke-width="1.2" fill="rgba(192,154,80,.08)"/><path d="M6 28 Q22 6 38 28" stroke="#C09A50" stroke-width="1" fill="rgba(192,154,80,.15)"/><ellipse cx="17" cy="21" rx="4" ry="3" fill="rgba(255,255,255,.07)"/></svg>`,
 };
 
-// ══════════════════════════════════════════════════
-//  Wikimedia Commons フォールバック検索
-//  直接URLが404の場合に使用。ルース宝石に特化した検索を行う
-// ══════════════════════════════════════════════════
+const GEMSTONES = GEMSTONES_DATA.map(gem => ({
+  ...gem,
+  photo: globalThis.GEMSTONE_PHOTOS?.[gem.id]
+}));
+const GEM_BY_ID = new Map(GEMSTONES.map(gem => [gem.id, gem]));
+const MULTIPLIER_VALUES = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0];
 
-// Wikimedia Commons カテゴリ（ルース・カット宝石画像が多いカテゴリを優先）
-const GEM_COMMONS_CATEGORIES = {
-  diamond:       'Faceted diamonds',
-  ruby:          'Faceted rubies',
-  sapphire:      'Faceted sapphires',
-  emerald:       'Faceted emeralds',
-  aquamarine:    'Faceted aquamarines',
-  alexandrite:   'Alexandrite',
-  amethyst:      'Faceted amethysts',
-  ametrine:      'Ametrine',
-  andalusite:    'Andalusite',
-  apatite:       'Apatite gemstones',
-  amber:         'Polished amber',
-  axinite:       'Axinite',
-  benitoite:     'Benitoite',
-  beryl:         'Faceted beryls',
-  brazilianite:  'Brazilianite',
-  carnelian:     'Carnelian',
-  cassiterite:   'Cassiterite gemstones',
-  cat_eye_chrysoberyl: 'Chrysoberyl cat\'s eye',
-  chalcedony:    'Chalcedony gemstones',
-  charoite:      'Charoite',
-  chrome_diopside: 'Chrome diopside',
-  chrome_tourmaline: 'Chrome tourmaline',
-  chrysoberyl:   'Chrysoberyl gemstones',
-  chrysoprase:   'Chrysoprase',
-  citrine:       'Faceted citrines',
-  clinohumite:   'Clinohumite',
-  cobaltite:     'Cobaltite',
-  conch_pearl:   'Conch pearls',
-  coral:         'Coral gemstones',
-  cubic_zirconia_synth: 'Cubic zirconia',
-  cuprite:       'Cuprite gemstones',
-  danburite:     'Danburite',
-  demantoid:     'Demantoid garnet',
-  diaspore:      'Diaspore',
-  diopside:      'Diopside gemstones',
-  dumortierite:  'Dumortierite',
-  enstatite:     'Enstatite gemstones',
-  epidote:       'Epidote gemstones',
-  euclase:       'Euclase',
-  fabulite:      'Strontium titanate gemstones',
-  feldspar_sunstone: 'Sunstone gemstones',
-  fire_agate:    'Fire agate',
-  fire_opal:     'Fire opals',
-  fluorite:      'Faceted fluorite',
-  forsterite:    'Forsterite gemstones',
-  garnet_almandine: 'Faceted almandine',
-  garnet_grossular: 'Faceted grossular',
-  garnet_hessonite: 'Hessonite garnet',
-  garnet_malaia: 'Malaia garnet',
-  garnet_mandarin: 'Mandarin garnet',
-  garnet_pyrope: 'Pyrope gemstones',
-  garnet_rhodolite: 'Rhodolite garnet',
-  garnet_spessartite: 'Faceted spessartine',
-  garnet_tsavorite: 'Tsavorite',
-  garnet_uvarovite: 'Uvarovite',
-  gaspeite:      'Gaspeite',
-  goshenite:     'Goshenite',
-  heliodor:      'Heliodor',
-  hematite:      'Polished hematite',
-  hessonite:     'Hessonite garnet',
-  hiddenite:     'Hiddenite',
-  howlite:       'Howlite',
-  hypersthene:   'Hypersthene',
-  idocrase:      'Vesuvianite gemstones',
-  iolite:        'Iolite gemstones',
-  ivory:         'Ivory carvings',
-  jadeite:       'Jadeite gemstones',
-  jasper:        'Polished jasper',
-  jeremejevite:  'Jeremejevite',
-  jet:           'Jet gemstone',
-  kornerupine:   'Kornerupine',
-  kunzite:       'Kunzite',
-  kyanite:       'Kyanite gemstones',
-  labradorite:   'Polished labradorite',
-  lapis_lazuli:  'Lapis lazuli gemstones',
-  larimar:       'Larimar',
-  lazulite:      'Lazulite',
-  lepidolite:    'Lepidolite gemstones',
-  malachite:     'Polished malachite',
-  moldavite:     'Moldavite',
-  moonstone:     'Moonstone gemstones',
-  morganite:     'Morganite',
-  musgravite:    'Musgravite',
-  nephrite:      'Nephrite gemstones',
-  obsidian:      'Polished obsidian',
-  onyx:          'Polished onyx',
-  opal_black:    'Black opals',
-  opal_boulder:  'Boulder opals',
-  opal_crystal:  'Crystal opals',
-  opal_white:    'White opals',
-  orthoclase:    'Orthoclase gemstones',
-  painite:       'Painite',
-  pearl:         'Pearls',
-  pearl_mabe:    'Mabé pearls',
-  peridot:       'Faceted peridots',
-  phenakite:     'Phenakite',
-  pietersite:    'Pietersite',
-  prasiolite:    'Prasiolite',
-  prehnite:      'Prehnite gemstones',
-  pyrite:        'Polished pyrite',
-  pyromorphite:  'Pyromorphite',
-  quartz:        'Faceted rock crystal',
-  rhodochrosite: 'Rhodochrosite gemstones',
-  rhodolite:     'Rhodolite garnet',
-  rhodonite:     'Polished rhodonite',
-  rose_quartz:   'Faceted rose quartz',
-  rubellite:     'Rubellite',
-  rutile:        'Rutile gemstones',
-  rutilated_quartz: 'Rutilated quartz gemstones',
-  sapphire_padparadscha: 'Padparadscha sapphire',
-  sapphire_star: 'Star sapphires',
-  scapolite:     'Scapolite gemstones',
-  shell_cameo:   'Shell cameos',
-  sinhalite:     'Sinhalite',
-  smithsonite:   'Smithsonite gemstones',
-  sodalite:      'Sodalite gemstones',
-  sphalerite:    'Sphalerite gemstones',
-  sphene:        'Titanite gemstones',
-  spinel:        'Faceted spinels',
-  spinel_blue:   'Faceted spinels',
-  spodumene:     'Spodumene gemstones',
-  star_ruby:     'Star rubies',
-  staurolite:    'Staurolite crystals',
-  sugilite:      'Sugilite',
-  sunstone:      'Sunstone gemstones',
-  tanzanite:     'Tanzanite',
-  tiger_eye:     'Tiger\'s eye gemstones',
-  topaz:         'Faceted topazes',
-  topaz_imperial: 'Imperial topaz',
-  tourmaline:    'Faceted tourmalines',
-  tourmaline_blue: 'Indicolite',
-  tourmaline_green: 'Faceted green tourmaline',
-  tourmaline_paraiba: 'Paraíba tourmaline',
-  tourmaline_watermelon: 'Watermelon tourmaline',
-  tremolite:     'Tremolite',
-  tsavorite:     'Tsavorite',
-  turquoise:     'Turquoise gemstones',
-  unakite:       'Unakite',
-  variscite:     'Variscite',
-  vesuvianite:   'Vesuvianite gemstones',
-  vivianite:     'Vivianite',
-  wardite:       'Wardite',
-  williamsite:   'Williamsite',
-  willemite:     'Willemite',
-  zircon_blue:   'Faceted zircons',
-  zircon_colorless: 'Faceted zircons',
-  zircon_orange: 'Hyacinth gemstones',
-  zircon_red:    'Faceted zircons',
-  zoisite:       'Tanzanite',
-};
-
-// ──────────────────────────────────────────────────
-//  画像スコアリング: ルース宝石らしいファイル名に高スコアを付け
-//  鉱物標本・原石らしいものを低スコアにする
-// ──────────────────────────────────────────────────
-function scoreImageFile(filename) {
-  const fn = filename.toLowerCase();
-  let score = 0;
-  for (const w of IMAGE_PREFER_WORDS) {
-    if (fn.includes(w)) score += 12;
-  }
-  if (fn.includes('faceted') || fn.includes('cabochon')) score += 8;
-  for (const w of IMAGE_EXCLUDE_WORDS) {
-    if (fn.includes(w)) score -= 25;
-  }
-  return score;
-}
-
-const _catCache = {};
-const _searchCache = {};
-
-async function fetchCategoryImage(category) {
-  if (_catCache[category] !== undefined) return _catCache[category];
-  try {
-    const url = `https://commons.wikimedia.org/w/api.php?action=query&list=categorymembers&cmtitle=Category:${encodeURIComponent(category)}&cmtype=file&cmlimit=30&format=json&origin=*`;
-    const resp = await fetch(url);
-    const data = await resp.json();
-    const members = data?.query?.categorymembers || [];
-    const imgFiles = members
-      .filter(m => /\.(jpg|jpeg|png)$/i.test(m.title))
-      .map(m => ({ title: m.title, score: scoreImageFile(m.title) }))
-      .filter(m => m.score > 0)
-      .sort((a, b) => b.score - a.score);
-
-    if (!imgFiles.length) {
-      _catCache[category] = null;
-      return null;
-    }
-    const chosen = imgFiles[0].title.replace('File:', '');
-    const infoUrl = `https://commons.wikimedia.org/w/api.php?action=query&titles=File:${encodeURIComponent(chosen)}&prop=imageinfo&iiprop=url&iiurlwidth=320&format=json&origin=*`;
-    const infoResp = await fetch(infoUrl);
-    const infoData = await infoResp.json();
-    const pages = infoData?.query?.pages || {};
-    const page = Object.values(pages)[0];
-    const thumb = page?.imageinfo?.[0]?.thumburl || null;
-    _catCache[category] = thumb;
-    return thumb;
-  } catch(e) {
-    _catCache[category] = null;
-    return null;
-  }
-}
-
-async function fetchSearchImage(gemId) {
-  if (_searchCache[gemId] !== undefined) return _searchCache[gemId];
-  try {
-    const keyword = GEM_SEARCH_KEYWORDS[gemId];
-    if (!keyword) {
-      _searchCache[gemId] = null;
-      return null;
-    }
-    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=15&gsrsearch=${encodeURIComponent(keyword)}&prop=imageinfo&iiprop=url&iiurlwidth=320&format=json&origin=*`;
-    const resp = await fetch(url);
-    const data = await resp.json();
-    const pages = Object.values(data?.query?.pages || {});
-    const candidates = pages
-      .map(page => ({
-        title: page.title || '',
-        thumb: page?.imageinfo?.[0]?.thumburl || null,
-        score: scoreImageFile(page.title || '')
-      }))
-      .filter(page => page.thumb && page.score > 0)
-      .sort((a, b) => b.score - a.score);
-    const best = candidates[0]?.thumb || null;
-    _searchCache[gemId] = best;
-    return best;
-  } catch (e) {
-    _searchCache[gemId] = null;
-    return null;
-  }
-}
-
-async function resolveGemImage(gemId) {
-  const directUrl = GEM_DIRECT_IMAGES[gemId];
-  if (shouldUseDirectImage(gemId, directUrl)) return directUrl;
-  const searchUrl = await fetchSearchImage(gemId);
-  if (searchUrl) return searchUrl;
-  const cat = GEM_COMMONS_CATEGORIES[gemId];
-  if (cat) {
-    const categoryUrl = await fetchCategoryImage(cat);
-    if (categoryUrl) return categoryUrl;
-  }
-  return null;
-}
-
-function setGemImage(gemId, url) {
-  const gem = GEMSTONES.find(g => g.id === gemId);
-  if (gem) gem.image_url = url;
-  const card = document.querySelector(`.gem-card[data-id="${gemId}"]`);
-  if (card) {
-    const photo = card.querySelector('.gem-photo');
-    const swatch = card.querySelector('.swatch-fallback');
-    let img = photo.querySelector('img');
-    if (!img) {
-      img = document.createElement('img');
-      img.alt = gem ? gem.name_ja : gemId;
-      img.loading = 'lazy';
-      photo.insertBefore(img, swatch);
-    }
-    img.onerror = function() {
-      this.style.display = 'none';
-      if (swatch) swatch.style.display = 'flex';
-      if (this.dataset.fallbackTried !== '1') {
-        this.dataset.fallbackTried = '1';
-        resolveGemImage(gemId).then(fbUrl => {
-          if (fbUrl) {
-            this.src = fbUrl;
-            this.style.display = '';
-            if (swatch) swatch.style.display = 'none';
-          }
-        });
-      }
-    };
-    img.onload  = function() { this.style.display=''; if(swatch) swatch.style.display='none'; };
-    if (swatch) swatch.style.display = 'none';
-    img.src = url;
-  }
-  if (gemId === selectedGemId) {
-    const thumb = document.getElementById('bannerThumb');
-    if (thumb) { const bImg = thumb.querySelector('img'); if(bImg) bImg.src = url; }
-  }
-}
-
-// ── 非表示カードへの遅延ロード (Intersection Observer) ──
-const _ioObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      const card = entry.target;
-      const gemId = card.dataset.id;
-      const img = card.querySelector('.gem-photo img');
-      if (img && img.dataset.lazySrc) {
-        img.src = img.dataset.lazySrc;
-        delete img.dataset.lazySrc;
-        _ioObserver.unobserve(card);
-      }
-    }
-  });
-}, { rootMargin: '200px' });
-
-// ══════════════════════════════════════════════════
-//  STATE
-// ══════════════════════════════════════════════════
-let GEMSTONES = [];
 let CALIBRATIONS = [];
-let selectedGemId   = null;
-let selectedCutId   = CUTS[0].id;
-let activeGroup     = 'all';
-let gemGridVisible  = true;
+let selectedGemId = GEMSTONES[0].id;
+let selectedCutId = CUTS[0].id;
+let activeGroup = 'all';
+let catalogScroll = 0;
+let lastCalculation = null;
 
-// ── Multiplier Drum State ──
-const MULTIPLIER_VALUES = [1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0];
-let drumIndex = 0;
+function searchText(value) {
+  return value.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g, char =>
+    String.fromCharCode(char.charCodeAt(0) + 0x60));
+}
 
 function getMultiplier() {
-  return MULTIPLIER_VALUES[drumIndex];
+  return Number(document.getElementById('multiplierSelect').value);
 }
 
-function buildDrum() {
-  const track = document.getElementById('drumTrack');
-  track.innerHTML = '';
-  MULTIPLIER_VALUES.forEach((v,i) => {
-    const item = document.createElement('div');
-    item.className = 'drum-item';
-    item.dataset.index = i;
-    item.textContent = v.toFixed(1);
-    track.appendChild(item);
-  });
-  updateDrum(false);
-}
-
-function updateDrum(animate) {
-  const track = document.getElementById('drumTrack');
-  const ITEM_H = 30;
-  if (!animate) {
-    track.style.transition = 'none';
-  } else {
-    track.style.transition = 'transform 0.22s cubic-bezier(0.4,0,0.2,1)';
-  }
-  track.style.transform = `translateY(${-drumIndex * ITEM_H}px)`;
-  track.querySelectorAll('.drum-item').forEach((item, i) => {
-    const dist = Math.abs(i - drumIndex);
-    item.className = 'drum-item';
-    if (dist === 1) item.classList.add('dim');
-    if (dist >= 2) item.classList.add('far-dim');
-  });
-}
-
-function drumStep(dir) {
-  const next = drumIndex + dir;
-  if (next < 0 || next >= MULTIPLIER_VALUES.length) return;
-  drumIndex = next;
-  updateDrum(true);
-}
-
-function initDrumTouch() {
-  const viewport = document.getElementById('drumViewport');
-  let startY = 0;
-  let isDragging = false;
-  viewport.addEventListener('touchstart', e => { startY = e.touches[0].clientY; isDragging = true; }, {passive:true});
-  viewport.addEventListener('touchmove', e => { if (!isDragging) return; e.preventDefault(); }, {passive:false});
-  viewport.addEventListener('touchend', e => {
-    if (!isDragging) return;
-    isDragging = false;
-    const dy = startY - e.changedTouches[0].clientY;
-    if (Math.abs(dy) > 10) drumStep(dy > 0 ? 1 : -1);
-  }, {passive:true});
-  viewport.addEventListener('wheel', e => { e.preventDefault(); drumStep(e.deltaY > 0 ? 1 : -1); }, {passive:false});
-}
-
-// ══════════════════════════════════════════════════
-//  INIT
-// ══════════════════════════════════════════════════
-async function init() {
-  GEMSTONES = GEMSTONES_DATA.map(g => ({
-    ...g,
-    image_url: shouldUseDirectImage(g.id, GEM_DIRECT_IMAGES[g.id]) ? GEM_DIRECT_IMAGES[g.id] : null
-  }));
-
-  try {
-    const r = await fetch('./data/calibrations.json');
-    const d = await r.json();
-    CALIBRATIONS = d.calibrations || [];
-  } catch(e) { CALIBRATIONS = []; }
-
-  buildColorTiles();
-  buildGemGrid();
-  buildCutGroups();
-  buildDimFields(selectedCutId);
-  selectGem(GEMSTONES[0].id, false);
-
-  buildDrum();
-  initDrumTouch();
-
-  document.getElementById('drumDown').addEventListener('click', () => drumStep(-1));
-  document.getElementById('drumUp').addEventListener('click',   () => drumStep(+1));
-
-  loadGemImages();
-}
-
-window.portalRefresh = async ({ signal }) => {
-  const data = await portalRefreshJson('./data/calibrations.json', signal);
-  if (!Array.isArray(data.calibrations)) throw new Error('Invalid calibration data');
-  CALIBRATIONS = data.calibrations;
-  if (lastCalculation) renderCalculation(lastCalculation);
-};
-
-async function loadGemImages() {
-  const needsFetch = GEMSTONES.filter(g => !g.image_url);
-  const BATCH = 5;
-  for (let i = 0; i < needsFetch.length; i += BATCH) {
-    const batch = needsFetch.slice(i, i + BATCH);
-    await Promise.all(batch.map(async gem => {
-      const url = await resolveGemImage(gem.id);
-      if (url) setGemImage(gem.id, url);
-    }));
-  }
-}
-
-// ══════════════════════════════════════════════════
-//  COLOR TILES
-// ══════════════════════════════════════════════════
 function buildColorTiles() {
   const wrap = document.getElementById('colorTiles');
-  COLOR_GROUPS.forEach(g => {
-    const tile = document.createElement('div');
-    tile.className = 'color-tile' + (g.id === 'all' ? ' active' : '');
-    tile.dataset.group = g.id;
-    tile.innerHTML = `<div class="tile-swatch" style="background:${g.swatch}"></div><div class="tile-label">${g.label}</div>`;
-    tile.addEventListener('click', () => filterByGroup(g.id));
-    wrap.appendChild(tile);
+  COLOR_GROUPS.forEach(group => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'color-tile';
+    button.dataset.group = group.id;
+    button.setAttribute('aria-pressed', String(group.id === activeGroup));
+    const swatch = document.createElement('span');
+    swatch.className = 'tile-swatch';
+    swatch.style.background = group.swatch;
+    swatch.setAttribute('aria-hidden', 'true');
+    button.append(swatch, group.label);
+    button.addEventListener('click', () => filterByGroup(group.id));
+    wrap.appendChild(button);
   });
 }
 
 function filterByGroup(groupId) {
   activeGroup = groupId;
-  document.querySelectorAll('.color-tile').forEach(t =>
-    t.classList.toggle('active', t.dataset.group === groupId));
-  document.getElementById('searchInput').value = '';
+  document.querySelectorAll('.color-tile').forEach(button =>
+    button.setAttribute('aria-pressed', String(button.dataset.group === groupId)));
   filterGems();
 }
 
-// ══════════════════════════════════════════════════
-//  GEM GRID
-// ══════════════════════════════════════════════════
-function isKatakana(s) { return /^[\u30A0-\u30FF]/.test(s); }
+function renderPhoto(frame, gem, isDetail) {
+  const status = document.createElement('span');
+  status.className = 'photo-unavailable';
+  status.textContent = '写真未掲載';
+  frame.replaceChildren(status);
+  if (!gem.photo) return;
+
+  const image = document.createElement('img');
+  image.alt = isDetail ? `${gem.name_ja}のルース写真` : '';
+  image.loading = isDetail ? 'eager' : 'lazy';
+  image.decoding = 'async';
+  image.addEventListener('error', () => {
+    status.textContent = '写真を読み込めません';
+    image.replaceWith(status);
+  }, { once: true });
+  frame.replaceChildren(image);
+  image.src = `image/gemstones/${gem.photo.file}.webp`;
+}
 
 function buildGemGrid() {
   const grid = document.getElementById('gemGrid');
-  grid.innerHTML = '';
-  const sorted = [...GEMSTONES].sort((a,b) => {
-    const ak = isKatakana(a.name_ja), bk = isKatakana(b.name_ja);
-    if(ak && !bk) return -1; if(!ak && bk) return 1;
-    return a.name_ja.localeCompare(b.name_ja, 'ja');
-  });
-  sorted.forEach(g => {
-    const card = document.createElement('div');
-    card.className = 'gem-card';
-    card.dataset.id = g.id;
-    card.dataset.group = g.color_group || 'multi';
-    card.dataset.name = g.name_ja;
+  const sorted = [...GEMSTONES].sort((a, b) =>
+    Number(Boolean(b.photo)) - Number(Boolean(a.photo)) ||
+    Number(!/^[ァ-ヿ]/.test(a.name_ja)) - Number(!/^[ァ-ヿ]/.test(b.name_ja)) ||
+    a.name_ja.localeCompare(b.name_ja, 'ja'));
 
-    const hasImg = !!g.image_url;
-    card.innerHTML = `
-      <div class="gem-photo">
-        ${hasImg
-          ? `<img src="${g.image_url}" alt="${g.name_ja}" loading="lazy"
-               onerror="this.style.display='none';this.parentNode.querySelector('.swatch-fallback').style.display='flex';
-               const gemId=this.closest('.gem-card').dataset.id;
-               const cat=GEM_COMMONS_CATEGORIES[gemId];
-               if(cat&&this.dataset.fallbackTried!=='1'){
-                 this.dataset.fallbackTried='1';
-                 fetchCategoryImage(cat).then(u=>{if(u){this.src=u;this.style.display='';this.parentNode.querySelector('.swatch-fallback').style.display='none';}});
-               }">`
-          : ''}
-        <div class="swatch-fallback" style="background:${g.color_swatch||'#333'};${hasImg?'display:none':''}">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1"><path d="M12 2L2 9l10 13 10-13-10-7z"/></svg>
-        </div>
-      </div>
-      <div class="gem-info">
-        <div class="gem-name">${g.name_ja}</div>
-        <div class="gem-sg">SG ${g.sg_std}</div>
-      </div>`;
-    card.addEventListener('click', () => selectGem(g.id, true));
+  sorted.forEach(gem => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'gem-card';
+    card.dataset.id = gem.id;
+
+    const frame = document.createElement('span');
+    frame.className = 'photo-frame';
+    frame.setAttribute('aria-hidden', 'true');
+    const info = document.createElement('span');
+    info.className = 'gem-info';
+    const name = document.createElement('span');
+    name.className = 'gem-name';
+    name.textContent = gem.name_ja;
+    const gravity = document.createElement('span');
+    gravity.className = 'gem-sg';
+    gravity.textContent = `比重 ${gem.sg_std}`;
+    info.append(name, gravity);
+    card.append(frame, info);
+    renderPhoto(frame, gem, false);
+    card.addEventListener('click', () => selectGem(gem.id, true));
     grid.appendChild(card);
   });
 }
 
 function filterGems() {
-  const q = document.getElementById('searchInput').value.trim();
+  const query = searchText(document.getElementById('searchInput').value.trim());
+  const photosOnly = document.getElementById('photosOnly').checked;
   const grid = document.getElementById('gemGrid');
-  grid.classList.toggle('search-mode', q.length > 0);
-  document.querySelectorAll('.gem-card').forEach(card => {
-    const matchGroup = activeGroup === 'all' || card.dataset.group === activeGroup;
-    const matchName  = !q || card.dataset.name.includes(q);
-    card.classList.toggle('hidden', !matchGroup || !matchName);
+  let count = 0;
+  grid.querySelectorAll('.gem-card').forEach(card => {
+    const gem = GEM_BY_ID.get(card.dataset.id);
+    const matchGroup = activeGroup === 'all' || gem.color_group === activeGroup;
+    const matchName = searchText(gem.name_ja).includes(query);
+    card.hidden = !matchGroup || !matchName || (photosOnly && !gem.photo);
+    if (!card.hidden) count += 1;
   });
+  grid.scrollTop = 0;
+  document.getElementById('gemCount').textContent = `${count}件`;
+  document.getElementById('gemEmpty').hidden = count !== 0;
 }
 
-function selectGem(gemId, showBanner) {
-  selectedGemId = gemId;
-  const g = GEMSTONES.find(x => x.id === gemId);
-  if(!g) return;
-  document.querySelectorAll('.gem-card').forEach(c =>
-    c.classList.toggle('active', c.dataset.id === gemId));
-  if(showBanner) showGemBanner(g);
+function selectGem(gemId, showDetail) {
+  const gem = GEM_BY_ID.get(gemId);
+  selectedGemId = gem.id;
+  document.getElementById('weightStone').textContent = gem.name_ja;
+  document.querySelectorAll('.gem-card').forEach(card =>
+    card.setAttribute('aria-pressed', String(card.dataset.id === gem.id)));
+  if (showDetail) showGemBanner(gem);
 }
 
-function showGemBanner(g) {
-  gemGridVisible = false;
-  document.getElementById('gemGrid').style.display = 'none';
-  document.getElementById('colorTiles').style.display = 'none';
-  document.getElementById('searchInput').closest('.search-wrap').style.display = 'none';
-  const banner = document.getElementById('gemBanner');
-  banner.classList.add('show');
-  const thumb = document.getElementById('bannerThumb');
-  thumb.innerHTML = '';
-  if(g.image_url) {
-    const img = document.createElement('img');
-    img.src = g.image_url; img.alt = g.name_ja;
-    img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:8px';
-    img.onerror = () => {
-      thumb.innerHTML = '';
-      thumb.style.background = g.color_swatch || '#333';
-      thumb.style.borderRadius = '8px';
-      resolveGemImage(g.id).then(u => {
-        if (u) {
-          const fi = document.createElement('img');
-          fi.src = u; fi.alt = g.name_ja;
-          fi.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:8px';
-          thumb.innerHTML = '';
-          thumb.appendChild(fi);
-        }
-      });
-    };
-    thumb.appendChild(img);
-  } else {
-    thumb.style.background = g.color_swatch || '#333';
-    thumb.style.borderRadius = '8px';
+function showGemBanner(gem) {
+  catalogScroll = document.getElementById('gemGrid').scrollTop;
+  const name = document.getElementById('bannerName');
+  name.textContent = gem.name_ja;
+  document.getElementById('bannerDesc').textContent = gem.description;
+  document.getElementById('bannerSg').textContent = gem.sg_std;
+  document.getElementById('bannerSgRange').textContent = `${gem.sg_min} – ${gem.sg_max}`;
+  renderPhoto(document.getElementById('bannerPhoto'), gem, true);
+  const credit = document.getElementById('bannerCredit');
+  credit.replaceChildren();
+  credit.hidden = !gem.photo;
+  if (gem.photo) {
+    const source = document.createElement('a');
+    source.href = gem.photo.source;
+    source.textContent = gem.photo.author;
+    const license = document.createElement('a');
+    license.href = gem.photo.licenseUrl;
+    license.textContent = gem.photo.license;
+    for (const link of [source, license]) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    credit.append('写真 ', source, license, '（表示用に縮小・一部トリミング）');
   }
-  document.getElementById('bannerName').textContent = g.name_ja;
-  document.getElementById('bannerDesc').textContent = g.description || '';
-  document.getElementById('bannerSg').textContent   = `比重 SG: ${g.sg_std}  (${g.sg_min} – ${g.sg_max})`;
+  document.getElementById('catalogList').hidden = true;
+  document.getElementById('gemBanner').hidden = false;
+  name.focus();
 }
 
-function showGemGrid() {
-  gemGridVisible = true;
-  document.getElementById('gemGrid').style.display = 'grid';
-  document.getElementById('colorTiles').style.display = 'grid';
-  document.getElementById('searchInput').closest('.search-wrap').style.display = 'block';
-  document.getElementById('gemBanner').classList.remove('show');
+function showGemGrid(restoreFocus) {
+  document.getElementById('gemBanner').hidden = true;
+  document.getElementById('catalogList').hidden = false;
+  const grid = document.getElementById('gemGrid');
+  grid.scrollTop = catalogScroll;
+  if (restoreFocus) grid.querySelector('[aria-pressed="true"]:not([hidden])')?.focus();
 }
 
-// ══════════════════════════════════════════════════
-//  CUT GROUPS
-// ══════════════════════════════════════════════════
 function buildCutGroups() {
   const wrap = document.getElementById('cutGroups');
   wrap.innerHTML = '';
@@ -1507,12 +797,14 @@ function buildCutGroups() {
     const grid = document.createElement('div');
     grid.className = 'cut-grid';
     cuts.forEach(cut => {
-      const card = document.createElement('div');
-      card.className = 'cut-card' + (cut.id === selectedCutId ? ' active' : '');
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'cut-card';
+      card.setAttribute('aria-pressed', String(cut.id === selectedCutId));
       card.dataset.id = cut.id;
       card.innerHTML = `
-        <div class="cut-svg">${CUT_SVGS[cut.id]||'<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="14" stroke="#C09A50" stroke-width="1"/></svg>'}</div>
-        <div class="cut-name"></div>`;
+        <span class="cut-svg" aria-hidden="true">${CUT_SVGS[cut.id]||'<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="14" stroke="#C09A50" stroke-width="1"/></svg>'}</span>
+        <span class="cut-name"></span>`;
       const cutName = card.querySelector(".cut-name");
       String(cut.name_ja).split(/\n/).forEach((line, index) => {
         if (index) cutName.appendChild(document.createElement("br"));
@@ -1529,7 +821,7 @@ function buildCutGroups() {
 function selectCut(cutId) {
   selectedCutId = cutId;
   document.querySelectorAll('.cut-card').forEach(c =>
-    c.classList.toggle('active', c.dataset.id === cutId));
+    c.setAttribute('aria-pressed', String(c.dataset.id === cutId)));
   buildDimFields(cutId);
 }
 
@@ -1543,10 +835,10 @@ function buildDimFields(cutId) {
   cut.measurement_fields.forEach(f => {
     const wrap = document.createElement('div');
     wrap.className = 'dim-field';
-    const unit = f === 'A' ? 'mm²' : f === 'split_ratio' ? '（0.4〜0.7）' : 'mm';
+    const unit = f === 'split_ratio' ? '（0.4〜0.7）' : f === 'A' ? '' : '（mm）';
     wrap.innerHTML = `
       <label class="dim-label" for="dim_${f}">${DIM_LABELS[f] || f}　${unit}</label>
-      <input class="dim-input" id="dim_${f}" type="number"
+      <input class="dim-input" id="dim_${f}" type="number" inputmode="decimal"
         step="${DIM_STEPS[f] || 0.01}"
         placeholder="${DIM_DEFAULTS[f] || 0}"
         min="${f === 'split_ratio' ? 0.4 : 0.01}"
@@ -1558,12 +850,8 @@ function buildDimFields(cutId) {
 // ══════════════════════════════════════════════════
 //  CALCULATE
 // ══════════════════════════════════════════════════
-document.getElementById('calcBtn').addEventListener('click', calculate);
-
-let lastCalculation;
 function calculate() {
-  if(!selectedGemId) { alert('石の種類を選択してください'); return; }
-  const stone = GEMSTONES.find(s => s.id === selectedGemId);
+  const stone = GEM_BY_ID.get(selectedGemId);
   const cut   = CUTS.find(c => c.id === selectedCutId);
   const fn    = MODELS[cut.model];
   const args  = cut.measurement_fields.map(f => {
@@ -1579,7 +867,6 @@ function calculate() {
 
 function renderCalculation({ stone, cut, volume, multiplier }) {
   let massG = stone.sg_std * volume / 1000;
-
   const cal = CALIBRATIONS.filter(c => c.stone === stone.id && c.cut === cut.id);
   let calibApplied = false;
   if(cal.length > 0) {
@@ -1598,43 +885,73 @@ function renderCalculation({ stone, cut, volume, multiplier }) {
   document.getElementById('resultGemName').textContent =
     `${stone.name_ja}　/　${cut.name_ja.replace(/\n/g,' ')}${multNote}`;
   document.getElementById('calibNote').textContent = calibApplied
-    ? '▸ 実測補正データ適用済み'
-    : '▸ 標準モデル値（補正データなし）';
+    ? '実測補正データ適用済み'
+    : '標準モデル値（補正データなし）';
   document.getElementById('resultPanel').classList.add('has-value');
 }
 
-// ══════════════════════════════════════════════════
-//  RESET
-// ══════════════════════════════════════════════════
-document.getElementById('resetBtn').addEventListener('click', () => {
+
+function reset() {
   lastCalculation = null;
-  showGemGrid();
+  showGemGrid(false);
+  document.getElementById('searchInput').value = '';
+  document.getElementById('photosOnly').checked = false;
   filterByGroup('all');
-  selectGem(GEMSTONES[0]?.id, false);
+  selectGem(GEMSTONES[0].id, false);
   selectCut(CUTS[0].id);
-  drumIndex = 0;
-  updateDrum(true);
-  document.getElementById('resultG').textContent  = '0.000';
+  document.getElementById('multiplierSelect').value = '1.0';
+  document.getElementById('resultG').textContent = '0.000';
   document.getElementById('resultCt').textContent = '0.000';
   document.getElementById('resultGemName').textContent = '';
   document.getElementById('calibNote').textContent = '';
   document.getElementById('resultPanel').classList.remove('has-value');
-  document.getElementById('searchInput').value = '';
-});
+}
 
-document.getElementById('searchInput').addEventListener('input', () => {
-  const q = document.getElementById('searchInput').value;
-  if(q) {
-    activeGroup = 'all';
-    document.querySelectorAll('.color-tile').forEach(t => t.classList.remove('active'));
-    document.querySelector('[data-group="all"]')?.classList.add('active');
+async function loadCalibrations(signal) {
+  const data = await portalRefreshJson('./data/calibrations.json', signal);
+  if (!Array.isArray(data.calibrations)) throw new Error('Invalid calibration data');
+  CALIBRATIONS = data.calibrations;
+}
+
+window.portalRefresh = async ({ signal }) => {
+  await loadCalibrations(signal);
+  if (lastCalculation) renderCalculation(lastCalculation);
+};
+
+async function init() {
+  try {
+    await loadCalibrations();
+  } catch {
+    CALIBRATIONS = [];
   }
-  filterGems();
-});
 
-function notifyHeight(){parent.postMessage({type:'resize-iframe',height:document.body.scrollHeight},'*')}
-window.addEventListener('load',notifyHeight);
-window.addEventListener('resize',notifyHeight);
+  buildColorTiles();
+  buildGemGrid();
+  buildCutGroups();
+  buildDimFields(selectedCutId);
+  selectGem(selectedGemId, false);
+  filterGems();
+
+  const multiplier = document.getElementById('multiplierSelect');
+  for (const value of MULTIPLIER_VALUES) {
+    multiplier.add(new Option(`×${value.toFixed(1)}`, value.toFixed(1)));
+  }
+
+  document.getElementById('searchInput').addEventListener('input', filterGems);
+  document.getElementById('photosOnly').addEventListener('change', filterGems);
+  document.getElementById('gemBackBtn').addEventListener('click', () => showGemGrid(true));
+  document.getElementById('resetBtn').addEventListener('click', reset);
+  document.getElementById('weightForm').addEventListener('submit', event => {
+    event.preventDefault();
+    calculate();
+  });
+}
+
+function notifyHeight() {
+  parent.postMessage({type: 'resize-iframe', height: document.body.scrollHeight}, '*');
+}
+window.addEventListener('load', notifyHeight);
+window.addEventListener('resize', notifyHeight);
 
 init();
 </script>
