@@ -1,4 +1,4 @@
-import { cp, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -75,6 +75,16 @@ async function copyDirFromRoot(dir) {
 async function writeRoutesFile() {
   const routesPath = resolveInside(outDir, routesFile);
   await writeFile(routesPath, `${JSON.stringify(routesConfig, null, 2)}\n`, "utf8");
+}
+
+async function writePriceSeries() {
+  const historyDir = resolveInside(root, "data/history");
+  const index = JSON.parse(await readFile(path.join(historyDir, "index.json"), "utf8"));
+  const days = await Promise.all(index.files.map(async file => {
+    const source = resolveInside(historyDir, file);
+    return JSON.parse(await readFile(source, "utf8"));
+  }));
+  await writeFile(resolveInside(outDir, "data/history/price-series.json"), JSON.stringify(days));
 }
 
 async function copyDirContents(sourceDir, destDir, relativeDir) {
@@ -164,6 +174,7 @@ async function build() {
   for (const dir of allowedDirs) {
     await copyDirFromRoot(dir);
   }
+  await writePriceSeries();
   await writeRoutesFile();
 
   await assertExists("index.html");

@@ -8,9 +8,10 @@ import {createInternalMiddleware,ORIGIN} from '../lib/internal-sso.mjs';
 const iphone='Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
 const middleware=createInternalMiddleware();
 
-function request(path,{agent=iphone,binding={admit:async()=>true},cookie}={}) {
+function request(path,{agent=iphone,binding={admit:async()=>true},cookie,dest}={}) {
   const headers={'user-agent':agent,accept:'text/html'};
   if(cookie)headers.cookie=cookie;
+  if(dest)headers['sec-fetch-dest']=dest;
   return middleware({
     request:new Request(new URL(path,ORIGIN),{headers}),
     env:{INTERNAL_PORTAL_SSO_MODE:'required',SGC_AUTH:binding},
@@ -141,4 +142,76 @@ test('an authenticated request serves the portal and an anonymous API request st
   const anonymous=await request('/api/exhibitions');
   assert.equal(anonymous.status,401);
   assert.deepEqual(await anonymous.json(),{error:'LOGIN_REQUIRED'});
+});
+
+test('an expired session in an iframe can recover through the top-level home page',async()=>{
+  const binding={admit:async()=>true,principal:async()=>null};
+  const response=await request('/main.html',{binding,cookie:'__Host-sgc_app=expired',dest:'iframe'});
+  assert.equal(response.status,401);
+  assert.match(response.headers.get('cache-control'),/no-store/);
+  assert.match(response.headers.get('content-security-policy'),/frame-ancestors 'self'/);
+  const html=await response.text();
+  assert.match(html,/ログインが必要です/);
+  assert.match(html,/href="\/" target="_top"/);
+
+  const home=await request('/',{dest:'document'});
+  assert.equal(home.status,303);
+  assert.equal(home.headers.get('location'),'/auth/sign-in');
+  const signIn=await request(home.headers.get('location'));
+  assert.match(signIn.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+
+  const data=await request('/data/coins.json',{dest:'iframe'});
+  assert.equal(data.status,401);
+  assert.deepEqual(await data.json(),{error:'LOGIN_REQUIRED'});
+});
+
+test('a rejected or unavailable auth service offers recovery only on document requests',async()=>{
+  const blocked=await request('/main.html',{dest:'iframe',binding:{admit:async()=>false}});
+  assert.equal(blocked.status,429);
+  assert.match(blocked.headers.get('cache-control'),/no-store/);
+  assert.match(blocked.headers.get('content-security-policy'),/frame-ancestors 'self'/);
+  assert.match(await blocked.text(),/href="\/" target="_top"/);
+
+  const unavailable={admit:async()=>{throw new Error('unavailable');}};
+  const home=await request('/',{dest:'document',binding:unavailable});
+  assert.equal(home.status,503);
+  assert.match(home.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+  assert.match(await home.text(),/href="\/" target="_top"/);
+
+  const api=await request('/api/exhibitions',{binding:unavailable});
+  assert.equal(api.status,503);
+  assert.match(api.headers.get('content-type'),/^text\/plain/);
+});
+
+test('the service worker leaves iframe navigation to the browser and fetches data without caching',()=>{
+  const handlers=new Map();
+  const fetched=[];
+  const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+  runInNewContext(worker,{
+    URL,
+    self:{location:{origin:ORIGIN},addEventListener:(event,listener)=>handlers.set(event,listener)},
+    fetch:(request,options)=>fetched.push({url:request.url,cache:options.cache}),
+  });
+  const navigate={mode:'navigate',url:ORIGIN+'/main.html'};
+  handlers.get('fetch')({request:navigate,respondWith:()=>assert.fail('intercepted navigation')});
+  const resource={mode:'same-origin',url:ORIGIN+'/data/coins.json'};
+  handlers.get('fetch')({request:resource,respondWith:()=>{}});
+  assert.deepEqual(fetched,[{url:resource.url,cache:'no-store'}]);
+});
+
+test('a pull refresh can check session validity and keep its return page through sign-in',async()=>{
+  const active=await request('/api/session',{
+    cookie:'__Host-sgc_app=sample',
+    binding:{admit:async()=>true,principal:async()=>({personId:'sample'})},
+  });
+  assert.equal(active.status,204);
+  assert.match(active.headers.get('cache-control'),/no-store/);
+  assert.equal(await active.text(),'');
+  const expired=await request('/api/session');
+  assert.equal(expired.status,401);
+  assert.deepEqual(await expired.json(),{error:'LOGIN_REQUIRED'});
+  const entry=await request('/?page=coin.html',{dest:'document'});
+  const signIn=new URL(entry.headers.get('location'),ORIGIN);
+  assert.equal(signIn.pathname,'/auth/sign-in');
+  assert.equal(signIn.searchParams.get('return'),'/?page=coin.html');
 });

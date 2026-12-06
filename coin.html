@@ -663,17 +663,27 @@ header::after {
 
 <div class="coins-grid" id="coinsContainer"></div>
 
+<script src="portal-frame-bridge.js"></script>
 <script>
 let allData = [];
+let matchesSearch = () => true;
 
-fetch('data/coins.json')
-  .then(r => r.json())
-  .then(data => { allData = data; displayCoins(allData); })
-  .catch(err => {
-    console.error('データの読み込みに失敗しました', err);
-    // Show demo card so design is visible
-    displayCoins([]);
-  });
+async function refreshCoins({ signal } = {}) {
+  const data = await portalRefreshJson('data/coins.json', signal);
+  if (!Array.isArray(data)) throw new Error('Invalid coin data');
+  allData = data;
+  displayCoins(allData.filter(matchesSearch));
+}
+
+const initialCoins = refreshCoins().catch(err => {
+  console.error('データの読み込みに失敗しました', err);
+  displayCoins([]);
+});
+window.portalRefresh = async options => {
+  await initialCoins;
+  if (options.signal.aborted) throw options.signal.reason;
+  await refreshCoins(options);
+};
 
 function createCoinCard(d) {
   return `
@@ -763,18 +773,19 @@ function filterData() {
   const checked = Array.from(document.querySelectorAll('.keyword-check:checked')).map(c => c.value);
   const kwAll   = [...checked, ...(keyword ? [keyword] : [])];
 
-  const filtered = allData.filter(d => {
+  matchesSearch = d => {
     const target = [d['記念テーマ'], d['図柄（表面）'], d['図柄（裏面）']].join('');
     return (!fv     || d['額面'] === fv)
         && (!weight || d['量目'] === weight)
         && (!year   || d['発行年'] === year)
         && (!dia    || d['直径'] === dia)
         && (kwAll.length === 0 || kwAll.some(k => target.includes(k)));
-  });
-  displayCoins(filtered);
+  };
+  displayCoins(allData.filter(matchesSearch));
 }
 
 function clearSearch() {
+  matchesSearch = () => true;
   ['faceValueSelect','weightSelect','yearSelect','diameterSelect'].forEach(id => {
     document.getElementById(id).value = '';
   });
@@ -806,6 +817,5 @@ function notifyHeight() {
 window.addEventListener('load', notifyHeight);
 window.addEventListener('resize', notifyHeight);
 </script>
-<script src="portal-frame-bridge.js"></script>
 </body>
 </html>

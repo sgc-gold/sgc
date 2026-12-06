@@ -635,6 +635,7 @@ body::before {
 </div>
 
 <script src="portal-news-feed.js"></script>
+<script src="portal-frame-bridge.js"></script>
 <script>
 function openFrame(e, url) {
   e.preventDefault();
@@ -651,9 +652,8 @@ function openNewsPage() {
 }
 
 // 価格データ取得
-function loadPrice() {
-  return fetch("data/tanaka_price.json?t=" + Date.now())
-    .then(r => r.json())
+function loadPrice(signal) {
+  return portalRefreshJson("data/tanaka_price.json", signal)
     .then(data => {
       const g  = data.prices.GOLD;
       const pt = data.prices.PLATINUM;
@@ -672,20 +672,20 @@ function loadPrice() {
       ptEl.className   = "price-item-diff " + (pt.buy_diff.includes('-') ? 'negative' : 'positive');
       notifyHeight();
     })
-    .catch(() => {
+    .catch(error => {
+      if (signal) throw error;
       document.getElementById("gold-price").textContent = "取得失敗";
       document.getElementById("pt-price").textContent   = "取得失敗";
     });
 }
 
 // 大黄金展データ取得
-function loadExhibition() {
-  return fetch("api/exhibitions", { cache: "no-store" })
-    .then(r => {
-      if (!r.ok) throw new Error("exhibition API failed");
-      return r.json();
+function loadExhibition(signal) {
+  return portalRefreshJson("api/exhibitions", signal)
+    .catch(error => {
+      if (signal) throw error;
+      return portalRefreshJson("data/exhibition.json");
     })
-    .catch(() => fetch("data/exhibition.json?t=" + Date.now()).then(r => r.json()))
     .then(events => {
       const todayStr = new Date().toISOString().split("T")[0];
       const gold = events.filter(e => e.category === "大黄金展");
@@ -724,12 +724,13 @@ function loadExhibition() {
       box.innerHTML = html;
       notifyHeight();
     })
-    .catch(() => {
+    .catch(error => {
+      if (signal) throw error;
       document.getElementById("ex-container").innerHTML = '<div class="ex-empty">データ取得に失敗しました。</div>';
     });
 }
 
-function loadNewsTicker() {
+function loadNewsTicker(signal) {
   const ticker = document.getElementById("newsTicker");
   const track = document.getElementById("newsTickerTrack");
   if (!ticker || !track || !window.PortalNewsFeed) return Promise.resolve();
@@ -737,8 +738,10 @@ function loadNewsTicker() {
   ticker.style.display = "none";
   track.innerHTML = "";
 
-  return PortalNewsFeed.fetchTopicNews("all", PortalNewsFeed.TOPIC_QUERY.all)
+  return PortalNewsFeed.fetchTopicNews("all", PortalNewsFeed.TOPIC_QUERY.all, signal)
     .then(items => {
+      if (signal?.aborted) throw signal.reason;
+      if (signal && !items) throw new Error('Could not update the news ticker');
       const filtered = PortalNewsFeed.filterNewsItems(items || [], "all").slice(0, 6);
 
       if (!filtered.length) {
@@ -758,17 +761,18 @@ function loadNewsTicker() {
       ticker.style.display = "block";
       notifyHeight();
     })
-    .catch(() => {
+    .catch(error => {
+      if (signal) throw error;
       ticker.style.display = "none";
       notifyHeight();
     });
 }
 
 // 更新ボタン処理
-function refreshData() {
+function refreshData({ signal } = {}) {
   const btn = document.getElementById("mainRefreshBtn");
   if (btn) btn.classList.add("spinning");
-  return Promise.all([loadPrice(), loadExhibition(), loadNewsTicker()]).finally(() => {
+  return portalRefreshAll([loadPrice(signal), loadExhibition(signal), loadNewsTicker(signal)]).finally(() => {
     if (btn) btn.classList.remove("spinning");
   });
 }
@@ -789,6 +793,5 @@ function escHtml(str) {
 window.addEventListener('load', notifyHeight);
 window.addEventListener('resize', notifyHeight);
 </script>
-<script src="portal-frame-bridge.js"></script>
 </body>
 </html>

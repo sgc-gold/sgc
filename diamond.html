@@ -1313,6 +1313,7 @@ select {
 <script src="diamond-fluorescence.js"></script>
 <script src="diamond-fancy-color.js"></script>
 <script src="diamond-fancy-chart.js"></script>
+<script src="portal-frame-bridge.js"></script>
 <script>
 /* ════════════════════════════════════════
    CONSTANTS
@@ -1443,47 +1444,60 @@ async function loadAll() {
   await Promise.all([loadNJData(), loadRapaData(), loadRate()]);
 }
 
-async function loadNJData() {
+async function loadNJData(signal) {
   try {
     const years = [2025, 2026];
     const results = await Promise.all(
       years.map(y =>
-        fetch(DATA_BASE + `diamonds_${y}.json`)
-          .then(r => r.ok ? r.json() : [])
-          .catch(() => [])
+        portalRefreshJson(DATA_BASE + `diamonds_${y}.json`, signal).catch(error => {
+          if (signal) throw error;
+          return [];
+        })
       )
     );
+    if (signal?.aborted) throw signal.reason;
+    if (results.some(rows => !Array.isArray(rows))) throw new Error('Invalid diamond price data');
     const rows = results.flat();
     fluorescenceRanks = indexRanks(rows);
     fancyColorIndex = DiamondFancyColor.indexRows(rows, getVendor);
     diamondData = rows;
-    populateNJFilters();
-  } catch(e) { console.warn("NJデータ読み込み失敗", e); }
+    populateNJFilters(!!signal);
+  } catch(e) {
+    if (signal) throw e;
+    console.warn("NJデータ読み込み失敗", e);
+  }
 }
 
-async function loadRapaData() {
+async function loadRapaData(signal) {
   try {
-    const resp = await fetch(RAPA_URL);
-    const json = await resp.json();
-    rapaData = json.data || [];
-    populateRapaFilters();
+    const json = await portalRefreshJson(RAPA_URL, signal);
+    if (!Array.isArray(json.data)) throw new Error('Invalid Rapaport data');
+    rapaData = json.data;
+    populateRapaFilters(!!signal);
   } catch(e) {
+    if (signal) throw e;
     console.warn("ラパデータ読み込み失敗", e);
   }
 }
 
-async function loadRate() {
+let manualRateApplied = false;
+async function loadRate(signal) {
   try {
-    const resp = await fetch(RATE_URL);
-    const json = await resp.json();
-    usdJpy = parseFloat(json.rate) || 150;
+    const json = await portalRefreshJson(RATE_URL, signal);
+    const value = Number(json.rate);
+    if (!Number.isFinite(value) || value <= 0) throw new Error('Invalid exchange rate');
+    if (manualRateApplied) return;
+    const field = document.getElementById("manualRate");
+    const keepDraft = signal && field.value !== usdJpy.toFixed(2);
+    usdJpy = value;
     document.getElementById("rateDisplay").textContent = usdJpy.toFixed(2) + " 円";
     const dateStr = json.date
       ? new Date(json.date).toLocaleString("ja-JP", {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}) + " 更新"
       : "最新データ";
     document.getElementById("rateDateDisplay").textContent = dateStr;
-    document.getElementById("manualRate").value = usdJpy.toFixed(2);
+    if (!keepDraft) field.value = usdJpy.toFixed(2);
   } catch(e) {
+    if (signal) throw e;
     document.getElementById("rateDisplay").textContent = usdJpy.toFixed(2) + " 円（仮）";
     document.getElementById("rateDateDisplay").textContent = "為替データ読み込み失敗";
     document.getElementById("manualRate").value = usdJpy.toFixed(2);
@@ -1493,28 +1507,41 @@ async function loadRate() {
 document.getElementById("applyRateBtn").addEventListener("click", () => {
   const v = parseFloat(document.getElementById("manualRate").value);
   if (!isNaN(v) && v > 0) {
+    manualRateApplied = true;
     usdJpy = v;
     document.getElementById("rateDisplay").textContent = v.toFixed(2) + " 円（手動）";
     document.getElementById("rateDateDisplay").textContent = "手動入力値";
   }
 });
 
-loadAll();
+const initialDiamondData = loadAll();
 
 /* ════════════════════════════════════════
    NJ FILTER INIT
 ════════════════════════════════════════ */
-function populateNJFilters() {
+function preserveSelection(select, option) {
+  if (!option) return;
+  if (!Array.from(select.options).some(item => item.value === option.value)) select.add(option);
+  select.value = option.value;
+}
+
+function populateNJFilters(keepSelection = false) {
   const shapes = new Set();
   diamondData.forEach(d => {
     if (d.shape) shapes.add(d.shape);
   });
   const addOpt = (sel, val, label) => sel.appendChild(new Option(label || val, val));
+  const dateSel = document.getElementById("dateSelect");
+  const oldDate = keepSelection ? dateSel.selectedOptions[0]?.cloneNode(true) : null;
   updateDateOptions();
+  preserveSelection(dateSel, oldDate);
   const fromColorSel = document.getElementById("fromColor");
   const toColorSel   = document.getElementById("toColor");
-  ALPHA_COLOR_ZONES.forEach(z => { addOpt(fromColorSel, z.key, z.label); addOpt(toColorSel, z.key, z.label); });
+  if (fromColorSel.options.length === 1) {
+    ALPHA_COLOR_ZONES.forEach(z => { addOpt(fromColorSel, z.key, z.label); addOpt(toColorSel, z.key, z.label); });
+  }
   const sel = document.getElementById("shapeSelect");
+  const shape = keepSelection ? sel.selectedOptions[0]?.cloneNode(true) : null;
   sel.innerHTML = "";
   sel.appendChild(new Option("すべて", ""));
   sel.appendChild(new Option("↳ ラウンドブリリアント", "RD"));
@@ -1522,6 +1549,7 @@ function populateNJFilters() {
   [...new Set(Array.from(shapes).filter(s => s && s !== "RD"))].sort().forEach(code => {
     sel.appendChild(new Option(`　↳ ${shapeMap[code] || code}`, code));
   });
+  preserveSelection(sel, shape);
 }
 
 function updateDateOptions() {
@@ -1549,12 +1577,14 @@ function getCtRanges(shape) {
   return Array.from(ranges.values()).sort((a,b) => a.min - b.min);
 }
 
-function populateCtRangeSelect(selId, shape) {
+function populateCtRangeSelect(selId, shape, keepSelection = false) {
   const sel = document.getElementById(selId);
+  const option = keepSelection ? sel.selectedOptions[0]?.cloneNode(true) : null;
   sel.innerHTML = '<option value="">カラット範囲を選択</option>';
   getCtRanges(shape).forEach(r => {
     sel.appendChild(new Option(`${r.min.toFixed(2)} 〜 ${r.max.toFixed(2)} ct`, `${r.min}-${r.max}`));
   });
+  preserveSelection(sel, option);
 }
 
 /* "M/D/YYYY" → Date（文字列比較では新旧が正しく判定できないため） */
@@ -1563,18 +1593,22 @@ function parseRapaDate(d) {
   return new Date(y, m - 1, day);
 }
 
-function populateRapaFilters() {
-  populateCtRangeSelect("hmCtRange", "BR");
-  populateCtRangeSelect("trCtRange", "BR");
+function populateRapaFilters(keepSelection = false) {
+  populateCtRangeSelect("hmCtRange", hmShape, keepSelection);
+  populateCtRangeSelect("trCtRange", trendShape, keepSelection);
 
   // 発行日プルダウンを新しい順で生成
   const dates = [...new Set(rapaData.map(r => r.date))]
     .sort((a, b) => parseRapaDate(b) - parseRapaDate(a));
   const sel = document.getElementById("rDateSelect");
+  const option = keepSelection ? sel.selectedOptions[0]?.cloneNode(true) : null;
+  sel.length = 1;
   dates.forEach(d => sel.appendChild(new Option(d, d)));
+  preserveSelection(sel, option);
 
   // 掛け率セレクト生成（1〜50%、デフォルト40%）
   const rateSel = document.getElementById("rRateInput");
+  if (rateSel.options.length) return;
   for (let i = 1; i <= 50; i++) {
     const opt = new Option(`${i}%`, i);
     if (i === 40) opt.selected = true;
@@ -1800,6 +1834,7 @@ function drawHeatmap() {
   document.getElementById("hmDetail").style.display = "none";
 
   if (!ctVal) { alert("カラット範囲を選択してください"); return; }
+  wrap.dataset.rendered = "true";
   const [ctMin, ctMax] = ctVal.split("-").map(Number);
 
   const cell = {};
@@ -1933,7 +1968,9 @@ document.querySelectorAll(".ttog").forEach(btn => {
   });
 });
 
-document.getElementById("drawTrend").addEventListener("click", () => {
+let trendRendered = false;
+document.getElementById("drawTrend").addEventListener("click", drawRapaTrend);
+function drawRapaTrend() {
   const ctVal    = document.getElementById("trCtRange").value;
   const fColor   = document.getElementById("trColor").value;
   const fClarity = document.getElementById("trClarity").value;
@@ -1943,6 +1980,7 @@ document.getElementById("drawTrend").addEventListener("click", () => {
   if (!ctVal) { alert("カラット範囲を選択してください"); return; }
   const [ctMin, ctMax] = ctVal.split("-").map(Number);
 
+  trendRendered = true;
   const colors    = fColor   ? [fColor]   : ["D","E","F","G","H","I","J","K"];
   const clarities = fClarity ? [fClarity] : ["IF","VVS1","VVS2","VS1","VS2","SI1","SI2","I1"];
   const pal = ["#3B6EA5","#2E8B74","#B08020","#A03030","#7B5B9B","#A05030","#5A8A2B","#455A64","#6D4C41","#546E7A","#2E7D6A","#8B4513"];
@@ -2007,7 +2045,7 @@ document.getElementById("drawTrend").addEventListener("click", () => {
     }
   });
   notifyHeight();
-});
+}
 
 /* ════════════════════════════════════════
    COLOR TOGGLE (NJ Tab)
@@ -2187,9 +2225,22 @@ document.getElementById("setCarat").addEventListener("click", () => {
 ════════════════════════════════════════ */
 document.getElementById("searchButton").addEventListener("click", runSearch);
 
+let currentSearch;
+let resultPage = 1;
+let sortColumn = null;
+let sortDirection = "asc";
+const openDetails = new Set();
+
 function runSearch() {
-  document.getElementById("loadingSpinner").style.display = "flex";
-  setTimeout(() => {
+  currentSearch = readSearch();
+  resultPage = 1;
+  sortColumn = null;
+  sortDirection = "asc";
+  openDetails.clear();
+  renderSearchResults();
+}
+
+function readSearch() {
     const minC     = parseFloat(document.getElementById("minCarat").value) || 0;
     const maxC     = parseFloat(document.getElementById("maxCarat").value) || 999;
     const dateVal  = document.getElementById("dateSelect").value;
@@ -2214,7 +2265,7 @@ function runSearch() {
     const alphaTo = toColorVal ? ALPHA_ZONE_KEYS.indexOf(toColorVal) : ALPHA_ZONE_KEYS.length - 1;
     const fancyQuery = activeColorType === "fancy" ? fancyControls.query() : null;
 
-    const results = diamondData.filter((d, index) => {
+    return (d, index) => {
       if (vendorVal && getVendor(d) !== vendorVal) return false;
       if (requiredColorType && d.colorType !== requiredColorType) return false;
       const c = parseFloat(d.carat) || 0;
@@ -2258,17 +2309,22 @@ function runSearch() {
         if (!(cu.includes("H&C") || cu.includes("HC"))) return false;
       }
       return true;
-    });
+    };
+}
 
-    results.sort((a,b) => (Number(a.NO)||0) - (Number(b.NO)||0));
+function renderSearchResults() {
+    if (!currentSearch) return;
+    const results = diamondData.filter(currentSearch);
+    if (sortColumn === null) results.sort((a,b) => (Number(a.NO)||0) - (Number(b.NO)||0));
+    else sortResults();
     window.lastSearchResults = results;
 
     document.getElementById("resultSection").style.display = "block";
     document.getElementById("resultTable").style.display   = "table";
 
     const perPage    = 100;
-    let currentPage  = 1;
     const totalPages = Math.ceil(results.length / perPage) || 1;
+    resultPage = Math.min(resultPage, totalPages);
 
     function renderPage(page) {
       const tbody = document.getElementById("resultBody");
@@ -2295,6 +2351,8 @@ function runSearch() {
         tbody.appendChild(row);
         const detailRow = document.createElement("tr");
         detailRow.classList.add("detailsRow");
+        const detailKey = JSON.stringify([getVendor(d), d.date, d.NO]);
+        if (openDetails.has(detailKey)) detailRow.style.display = "table-row";
         let unevenRate = "", heightRatio = "";
         if (d.diameterMin && d.diameterMax) {
           const mn = parseFloat(d.diameterMin), mx = parseFloat(d.diameterMax);
@@ -2305,7 +2363,12 @@ function runSearch() {
         detailRow.innerHTML = `<td colspan="12">直径：${d.diameterMin||"—"}–${d.diameterMax||"—"} mm（不正円率：${unevenRate||"—"}）　高さ：${d.height||"—"} mm（全高比：${heightRatio||"—"}）</td>`;
         tbody.appendChild(detailRow);
         row.querySelector(".detail-toggle").addEventListener("click", () => {
-          detailRow.style.display = detailRow.style.display === "table-row" ? "none" : "table-row";
+          if (openDetails.delete(detailKey)) {
+            detailRow.style.display = "none";
+          } else {
+            openDetails.add(detailKey);
+            detailRow.style.display = "table-row";
+          }
         });
       });
       setCountEl(document.getElementById("resultCountTop"),    results.length, page, totalPages);
@@ -2318,40 +2381,45 @@ function runSearch() {
       wrap.innerHTML = "";
       if (totalPages <= 1) return;
       const prev = document.createElement("button");
-      prev.textContent = "← 前へ"; prev.disabled = currentPage === 1;
-      prev.onclick = () => { currentPage--; renderPage(currentPage); updatePagination(); };
+      prev.textContent = "← 前へ"; prev.disabled = resultPage === 1;
+      prev.onclick = () => { resultPage--; renderPage(resultPage); updatePagination(); };
       const next = document.createElement("button");
-      next.textContent = "次へ →"; next.disabled = currentPage === totalPages;
-      next.onclick = () => { currentPage++; renderPage(currentPage); updatePagination(); };
+      next.textContent = "次へ →"; next.disabled = resultPage === totalPages;
+      next.onclick = () => { resultPage++; renderPage(resultPage); updatePagination(); };
       const info = document.createElement("span");
       info.className = "page-info";
-      info.textContent = `${currentPage} / ${totalPages}`;
+      info.textContent = `${resultPage} / ${totalPages}`;
       wrap.append(prev, info, next);
     }
 
-    let sortState = {};
+    function sortResults() {
+      const idx = sortColumn;
+      results.sort((a, b) => {
+        if (idx === 0) {
+          const order = (Number(a.NO)||0) - (Number(b.NO)||0);
+          return sortDirection === "desc" ? -order : order;
+        }
+        const va = colVal(a, idx), vb = colVal(b, idx);
+        if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
+        const order = (!isNaN(va) && !isNaN(vb)) ? va - vb : String(va).localeCompare(String(vb), "ja");
+        return sortDirection === "desc" ? -order : order;
+      });
+    }
+
     function enableSort() {
       document.querySelectorAll("#resultTable thead th").forEach((th, idx) => {
         if (idx === 11) return;
-        th.addEventListener("click", () => {
-          const dir = sortState[idx] === "asc" ? "desc" : "asc";
-          sortState = { [idx]: dir };
-          window.lastSearchResults.sort((a, b) => {
-            let r = 0;
-            if (idx === 0) { r = (Number(a.NO)||0) - (Number(b.NO)||0); }
-            else {
-              const va = colVal(a, idx), vb = colVal(b, idx);
-              if (va == null) return 1; if (vb == null) return -1;
-              r = (!isNaN(va) && !isNaN(vb)) ? va - vb : String(va).localeCompare(String(vb), "ja");
-            }
-            return dir === "desc" ? -r : r;
-          });
-          currentPage = 1; renderPage(currentPage); updatePagination();
-          document.querySelectorAll("#resultTable thead th").forEach((h, i) => {
-            h.textContent = h.textContent.replace(/ [▲▼]$/, "");
-            if (i === idx) h.textContent += dir === "asc" ? " ▲" : " ▼";
-          });
-        });
+        th.textContent = th.textContent.replace(/ [▲▼]$/, "");
+        if (idx === sortColumn) th.textContent += sortDirection === "asc" ? " ▲" : " ▼";
+        th.onclick = () => {
+          sortDirection = sortColumn === idx && sortDirection === "asc" ? "desc" : "asc";
+          sortColumn = idx;
+          resultPage = 1;
+          sortResults();
+          renderPage(resultPage);
+          updatePagination();
+          enableSort();
+        };
       });
     }
 
@@ -2372,14 +2440,14 @@ function runSearch() {
       }
     }
 
-    renderPage(1); updatePagination(); enableSort();
+    renderPage(resultPage); updatePagination(); enableSort();
     updateSummary(results);
-    document.getElementById("loadingSpinner").style.display = "none";
-  }, 80);
 }
 
 /* ── Clear ── */
 document.getElementById("clearButton").addEventListener("click", () => {
+  currentSearch = null;
+  openDetails.clear();
   ["minCarat","maxCarat","mainCarat","fromColor","toColor",
    "minCutSelect","maxCutSelect",
    "minClaritySelect","maxClaritySelect","minFluoSelect","maxFluoSelect",
@@ -2434,12 +2502,26 @@ document.getElementById("rateSelect").addEventListener("change", () => {
 })();
 
 /* ── iframe height ── */
+window.portalRefresh = async ({ signal }) => {
+  await initialDiamondData;
+  if (signal.aborted) throw signal.reason;
+  const rapa = document.getElementById("rapaTab").classList.contains("active");
+  if (rapa) {
+    await portalRefreshAll([loadRapaData(signal), loadRate(signal)]);
+    if (document.getElementById("lookupResultArea").style.display === "block") runRapaLookup();
+    if (document.getElementById("hmWrap").dataset.rendered && document.getElementById("hmCtRange").value) drawHeatmap();
+    if (trendRendered && document.getElementById("trCtRange").value) drawRapaTrend();
+  } else {
+    await loadNJData(signal);
+    renderSearchResults();
+  }
+};
+
 function notifyHeight() {
   parent.postMessage({ type: 'resize-iframe', height: document.body.scrollHeight }, '*');
 }
 window.addEventListener('load', notifyHeight);
 window.addEventListener('resize', notifyHeight);
 </script>
-<script src="portal-frame-bridge.js"></script>
 </body>
 </html>

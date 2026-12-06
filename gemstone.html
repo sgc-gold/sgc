@@ -420,7 +420,7 @@ body::before{
         <div class="drum-label">掛け率</div>
         <div class="drum-value-row">
           <button class="drum-btn" id="drumDown" aria-label="減らす">&#9650;</button>
-          <div class="drum-viewport" id="drumViewport">
+          <div class="drum-viewport" id="drumViewport" data-no-pull-refresh>
             <div class="drum-track" id="drumTrack"></div>
           </div>
           <button class="drum-btn" id="drumUp" aria-label="増やす">&#9660;</button>
@@ -452,6 +452,7 @@ body::before{
   <div class="admin-link"><a href="register.html">▸ 補正データ登録 (管理者用)</a></div>
 </div>
 
+<script src="portal-frame-bridge.js"></script>
 <script>
 // ══════════════════════════════════════════════════
 //  直接URLマップ: 各宝石IDに対して Wikimedia Commons の
@@ -1338,6 +1339,13 @@ async function init() {
   loadGemImages();
 }
 
+window.portalRefresh = async ({ signal }) => {
+  const data = await portalRefreshJson('./data/calibrations.json', signal);
+  if (!Array.isArray(data.calibrations)) throw new Error('Invalid calibration data');
+  CALIBRATIONS = data.calibrations;
+  if (lastCalculation) renderCalculation(lastCalculation);
+};
+
 async function loadGemImages() {
   const needsFetch = GEMSTONES.filter(g => !g.image_url);
   const BATCH = 5;
@@ -1552,6 +1560,7 @@ function buildDimFields(cutId) {
 // ══════════════════════════════════════════════════
 document.getElementById('calcBtn').addEventListener('click', calculate);
 
+let lastCalculation;
 function calculate() {
   if(!selectedGemId) { alert('石の種類を選択してください'); return; }
   const stone = GEMSTONES.find(s => s.id === selectedGemId);
@@ -1562,10 +1571,16 @@ function calculate() {
     return isNaN(v) ? (DIM_DEFAULTS[f] || 0) : v;
   });
 
-  let V = fn(...args) * cut.correction_factor;
-  let massG = stone.sg_std * V / 1000;
+  const volume = fn(...args) * cut.correction_factor;
+  lastCalculation = { stone, cut, volume, multiplier: getMultiplier() };
+  renderCalculation(lastCalculation);
+  document.getElementById('resultPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
 
-  const cal = CALIBRATIONS.filter(c => c.stone === selectedGemId && c.cut === selectedCutId);
+function renderCalculation({ stone, cut, volume, multiplier }) {
+  let massG = stone.sg_std * volume / 1000;
+
+  const cal = CALIBRATIONS.filter(c => c.stone === stone.id && c.cut === cut.id);
   let calibApplied = false;
   if(cal.length > 0) {
     const avg = cal.reduce((s,c) => s + c.correction_factor, 0) / cal.length;
@@ -1573,7 +1588,6 @@ function calculate() {
     calibApplied = true;
   }
 
-  const multiplier = getMultiplier();
   massG *= multiplier;
 
   const massCt = massG / 0.2;
@@ -1587,13 +1601,13 @@ function calculate() {
     ? '▸ 実測補正データ適用済み'
     : '▸ 標準モデル値（補正データなし）';
   document.getElementById('resultPanel').classList.add('has-value');
-  document.getElementById('resultPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
 // ══════════════════════════════════════════════════
 //  RESET
 // ══════════════════════════════════════════════════
 document.getElementById('resetBtn').addEventListener('click', () => {
+  lastCalculation = null;
   showGemGrid();
   filterByGroup('all');
   selectGem(GEMSTONES[0]?.id, false);
@@ -1624,6 +1638,5 @@ window.addEventListener('resize',notifyHeight);
 
 init();
 </script>
-<script src="portal-frame-bridge.js"></script>
 </body>
 </html>

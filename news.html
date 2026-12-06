@@ -397,6 +397,7 @@
 <script>
   let currentQuery = PortalNewsFeed.TOPIC_QUERY.all;
   let currentTopic = "all";
+  let latestNewsRequest = 0;
 
   // ─── Tab switching ───
   document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -492,11 +493,15 @@
   }
 
   // ─── Race: 全プロキシを並列で試し最初の成功を返す ───
-  async function loadNews(query, topic = currentTopic) {
-    showLoading();
-    const result = await PortalNewsFeed.fetchTopicNews(topic, query);
+  async function loadNews(query, topic = currentTopic, signal) {
+    const request = ++latestNewsRequest;
+    if (!signal) showLoading();
+    const result = await PortalNewsFeed.fetchTopicNews(topic, query, signal);
+    if (signal?.aborted) throw signal.reason;
+    if (request !== latestNewsRequest) return;
 
     if (!result) {
+      if (signal) throw new Error('Could not update the news');
       showError();
       return;
     }
@@ -671,7 +676,7 @@
   }
 
   function refreshNews() { return loadNews(currentQuery, currentTopic); }
-  window.portalRefresh = refreshNews;
+  window.portalRefresh = ({ signal }) => loadNews(currentQuery, currentTopic, signal);
 
   // ─── Utils ───
   function escHtml(str) {

@@ -37,29 +37,35 @@
     ]
   };
 
-  function fetchWithTimeout(url, opts = {}) {
+  function fetchWithTimeout(url, signal) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    return fetch(url, { ...opts, signal: controller.signal })
-      .finally(() => clearTimeout(timer));
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    else signal?.addEventListener("abort", abort, { once: true });
+    const timer = setTimeout(abort, TIMEOUT_MS);
+    return fetch(url, { cache: "no-store", signal: controller.signal })
+      .finally(() => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", abort);
+      });
   }
 
   function buildRssUrl(query) {
     return `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=ja&gl=JP&ceid=JP:ja`;
   }
 
-  async function tryRss2json(rssUrl) {
+  async function tryRss2json(rssUrl, signal) {
     const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&count=50&order_by=pubDate&order_dir=desc`;
-    const res = await fetchWithTimeout(api);
+    const res = await fetchWithTimeout(api, signal);
     if (!res.ok) throw new Error(`rss2json ${res.status}`);
     const d = await res.json();
     if (d.status !== "ok" || !d.items?.length) throw new Error("rss2json: empty");
     return d.items.map(normalizeRss2jsonItem);
   }
 
-  async function tryAllOrigins(rssUrl) {
+  async function tryAllOrigins(rssUrl, signal) {
     const api = `https://api.allorigins.win/get?url=${encodeURIComponent(rssUrl)}`;
-    const res = await fetchWithTimeout(api);
+    const res = await fetchWithTimeout(api, signal);
     if (!res.ok) throw new Error(`allorigins ${res.status}`);
     const d = await res.json();
     const items = parseXml(d.contents);
@@ -67,9 +73,9 @@
     return items;
   }
 
-  async function tryCorsproxy(rssUrl) {
+  async function tryCorsproxy(rssUrl, signal) {
     const api = `https://corsproxy.io/?${encodeURIComponent(rssUrl)}`;
-    const res = await fetchWithTimeout(api);
+    const res = await fetchWithTimeout(api, signal);
     if (!res.ok) throw new Error(`corsproxy ${res.status}`);
     const xml = await res.text();
     const items = parseXml(xml);
@@ -77,9 +83,9 @@
     return items;
   }
 
-  async function tryThingproxy(rssUrl) {
+  async function tryThingproxy(rssUrl, signal) {
     const api = `https://thingproxy.freeboard.io/fetch/${rssUrl}`;
-    const res = await fetchWithTimeout(api);
+    const res = await fetchWithTimeout(api, signal);
     if (!res.ok) throw new Error(`thingproxy ${res.status}`);
     const xml = await res.text();
     const items = parseXml(xml);
@@ -87,9 +93,9 @@
     return items;
   }
 
-  async function tryFeedrapp(rssUrl) {
+  async function tryFeedrapp(rssUrl, signal) {
     const api = `https://feedrapp.info/api?q=${encodeURIComponent(rssUrl)}&num=50&output=json`;
-    const res = await fetchWithTimeout(api);
+    const res = await fetchWithTimeout(api, signal);
     if (!res.ok) throw new Error(`feedrapp ${res.status}`);
     const d = await res.json();
     const entries = d.responseData?.feed?.entries;
@@ -103,9 +109,9 @@
     }));
   }
 
-  async function fetchNews(query) {
+  async function fetchNews(query, signal) {
     const rssUrl = buildRssUrl(query);
-    const tryProxy = fn => fn(rssUrl).catch(e => { console.warn(e.message); return null; });
+    const tryProxy = fn => fn(rssUrl, signal).catch(e => { if (!signal?.aborted) console.warn(e.message); return null; });
     const results = await Promise.all([
       tryProxy(tryRss2json),
       tryProxy(tryAllOrigins),
@@ -118,10 +124,10 @@
     return merged.length ? sortByDateDesc(merged) : null;
   }
 
-  async function fetchTopicNews(topic, fallbackQuery) {
+  async function fetchTopicNews(topic, fallbackQuery, signal) {
     const queries = TOPIC_QUERIES[topic] || [fallbackQuery || TOPIC_QUERY[topic] || TOPIC_QUERY.all];
     const results = await Promise.all(
-      queries.map(query => fetchNews(query).catch(e => { console.warn(e.message); return null; }))
+      queries.map(query => fetchNews(query, signal).catch(e => { console.warn(e.message); return null; }))
     );
     const merged = dedupeNewsItems(results.flatMap(items => items || []));
     if (!merged.length) return null;

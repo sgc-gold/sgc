@@ -704,6 +704,7 @@ body::before {
 
 </div>
 
+<script src="portal-frame-bridge.js"></script>
 <script>
 const METALS = [
   { key: 'GOLD',     ja: '金',       en: 'Gold',     symbol: 'XAU', cls: 'gold',     icon: '✦' },
@@ -796,14 +797,15 @@ function filteredTrendPoints() {
   return all.filter(point => point.timestamp >= minTime);
 }
 
-async function loadTrendRows() {
-  const indexRes = await fetch('data/history/index.json?nocache=' + Date.now());
-  const index = await indexRes.json();
-  const files = Array.isArray(index.files) ? index.files : [];
-  const days = await Promise.all(files.map(async file => {
-    const res = await fetch('data/history/' + file + '?nocache=' + Date.now());
-    return res.json();
-  }));
+async function loadTrendRows(signal) {
+  let days;
+  if (location.hostname === 'sgc-gold.github.io') {
+    // The retired GitHub Pages workflow serves the files from the repository directly.
+    const index = await portalRefreshJson('data/history/index.json', signal);
+    days = await Promise.all(index.files.map(file => portalRefreshJson('data/history/' + file, signal)));
+  } else {
+    days = await portalRefreshJson('data/history/price-series.json', signal);
+  }
 
   return days
     .flatMap(day => {
@@ -1027,12 +1029,13 @@ function selectTrendPoint(clientX) {
   drawTrendChart();
 }
 
-async function initTrendChart() {
+async function initTrendChart({ signal } = {}) {
   try {
-    trendRows = await loadTrendRows();
+    trendRows = await loadTrendRows(signal);
     drawTrendChart();
-    scrollToTrendFromUrl();
+    if (!signal) scrollToTrendFromUrl();
   } catch (err) {
+    if (signal) throw err;
     console.error(err);
     const empty = document.getElementById('trend-empty');
     const metaText = document.getElementById('trend-meta');
@@ -1194,17 +1197,18 @@ function buildPriceTable(data) {
     </div>`;
 }
 
-async function fetchTanaka() {
+async function fetchTanaka({ signal } = {}) {
   try {
-    const res  = await fetch('data/tanaka_price.json?nocache=' + Date.now());
-    const data = await res.json();
+    const data = await portalRefreshJson('data/tanaka_price.json', signal);
+    const table = buildPriceTable(data);
 
     document.getElementById('update-time').textContent = data.update_time;
 
     const container   = document.getElementById('cards-container');
-    container.innerHTML = buildPriceTable(data);
+    container.innerHTML = table;
     notifyHeight();
   } catch (err) {
+    if (signal) throw err;
     console.error(err);
     document.getElementById('cards-container').innerHTML =
       `<div class="error-box">価格データの取得に失敗しました。</div>`;
@@ -1214,10 +1218,8 @@ async function fetchTanaka() {
 
 fetchTanaka();
 initTrendChart();
-window.portalRefresh = function() {
-  return Promise.all([fetchTanaka(), initTrendChart()]).then(function() {
-    notifyHeight();
-  });
+window.portalRefresh = async function(options) {
+  await portalRefreshAll([fetchTanaka(options), initTrendChart(options)]);
 };
 
 function notifyHeight() {
@@ -1229,6 +1231,5 @@ window.addEventListener('resize', () => {
   notifyHeight();
 });
 </script>
-<script src="portal-frame-bridge.js"></script>
 </body>
 </html>

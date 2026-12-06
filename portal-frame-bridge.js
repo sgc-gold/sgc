@@ -1,138 +1,83 @@
+async function portalRefreshJson(url, signal) {
+  const requestSignal = signal || AbortSignal.timeout?.(16000);
+  const response = await fetch(url, { cache: 'no-store', signal: requestSignal });
+  if (!response.ok) {
+    const error = new Error('Could not update page data');
+    error.status = response.status;
+    throw error;
+  }
+  const data = await response.json();
+  if (requestSignal?.aborted) throw requestSignal.reason;
+  return data;
+}
+
+async function portalRefreshAll(requests) {
+  const results = await Promise.allSettled(requests);
+  const failure = results.find(result => result.status === 'rejected' && result.reason?.status === 401) ||
+    results.find(result => result.status === 'rejected');
+  if (failure) throw failure.reason;
+  return results.map(result => result.value);
+}
+
 (function () {
-  if (window.top === window.self || !window.parent) return;
+  if (window.parent === window) return;
+  document.documentElement.style.overscrollBehaviorY = 'none';
+  document.body.style.overscrollBehaviorY = 'none';
 
-  var tracking = false;
-  var armed = false;
-  var pulling = false;
-  var refreshing = false;
-  var startY = 0;
-  var startX = 0;
-  var maxPull = 96;
-  var triggerPull = 72;
-  var startBand = 120;
-  var scrollTicking = false;
-  var lastAtTop = null;
+  let start = null;
+  let armed = false;
+  let pulling = false;
 
-  function getScrollTop() {
-    return Math.max(
-      window.pageYOffset || 0,
-      document.documentElement ? document.documentElement.scrollTop : 0,
-      document.body ? document.body.scrollTop : 0
-    );
+  function send(type, extra) {
+    window.parent.postMessage({ type: 'pull-refresh-' + type, ...extra }, location.origin);
   }
 
-  function atTop() {
-    return getScrollTop() <= 2;
-  }
-
-  function postMessage(type, extra) {
-    var payload = { type: type };
-    if (extra) {
-      for (var key in extra) payload[key] = extra[key];
-    }
-    window.parent.postMessage(payload, '*');
-  }
-
-  function postScrollState(force) {
-    var nextAtTop = atTop();
-    if (!force && nextAtTop === lastAtTop) return;
-    lastAtTop = nextAtTop;
-    postMessage('scroll-state', { atTop: nextAtTop });
-  }
-
-  function resetPullState() {
-    tracking = false;
+  function reset() {
+    start = null;
     armed = false;
     pulling = false;
-    postMessage('pull-refresh-reset');
   }
 
-  function finishRefresh() {
-    refreshing = false;
-    postScrollState(true);
-    postMessage('pull-refresh-done');
-  }
-
-  function runRefresh() {
-    if (refreshing) return;
-    refreshing = true;
-    try {
-      if (typeof window.portalRefresh === 'function') {
-        Promise.resolve(window.portalRefresh()).then(finishRefresh, function () {
-          finishRefresh();
-        });
-      } else {
-        window.location.reload();
-      }
-    } catch (err) {
-      finishRefresh();
+  function atTop(target) {
+    if (Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop) > 2) return false;
+    for (let element = target; element && element !== document.body; element = element.parentElement) {
+      if (element.scrollTop > 2 || element.matches?.(
+        'input, select, textarea, button, canvas, [contenteditable], [role="dialog"], [data-no-pull-refresh]'
+      )) return false;
     }
+    return true;
   }
-
-  window.addEventListener('scroll', function () {
-    if (scrollTicking) return;
-    scrollTicking = true;
-    window.requestAnimationFrame(function () {
-      scrollTicking = false;
-      postScrollState(false);
-    });
-  }, { passive: true });
-
-  window.addEventListener('load', function () {
-    postScrollState(true);
-  });
-
-  window.addEventListener('resize', function () {
-    postScrollState(true);
-  });
 
   window.addEventListener('touchstart', function (event) {
-    if (refreshing) return;
-    if (!event.touches || event.touches.length !== 1) return;
-    if (!atTop()) return;
-    if (event.touches[0].clientY > startBand) return;
-    tracking = true;
-    armed = false;
-    pulling = false;
-    startX = event.touches[0].clientX;
-    startY = event.touches[0].clientY;
-    postMessage('pull-refresh-progress', { progress: 0, armed: false });
+    if (start || event.touches.length !== 1 || typeof window.portalRefresh !== 'function' || !atTop(event.target)) return;
+    const touch = event.touches[0];
+    start = { x: touch.clientX, y: touch.clientY };
   }, { passive: true });
 
   window.addEventListener('touchmove', function (event) {
-    if (refreshing || !tracking || !event.touches || event.touches.length !== 1) return;
-    var deltaX = event.touches[0].clientX - startX;
-    var deltaY = event.touches[0].clientY - startY;
-    if (deltaY <= 0) return;
-    if (Math.abs(deltaX) > Math.max(12, deltaY * 0.75)) {
-      resetPullState();
+    if (!start) return;
+    const touch = event.touches[0];
+    const dy = touch.clientY - start.y;
+    const dx = touch.clientX - start.x;
+    if (event.touches.length !== 1 || dy < -8 || Math.abs(dx) > Math.max(12, dy * 0.75)) {
+      if (pulling) send('reset');
+      reset();
       return;
     }
-    if (!pulling && deltaY < 8) return;
+    if (!pulling && dy < 8) return;
+    if (event.cancelable) event.preventDefault();
     pulling = true;
-
-    event.preventDefault();
-    var clamped = Math.min(deltaY, maxPull);
-    armed = clamped >= triggerPull;
-    postMessage('pull-refresh-progress', {
-      progress: clamped / maxPull,
-      armed: armed
-    });
+    armed = dy >= 72;
+    send('progress', { progress: Math.max(0, Math.min(1, dy / 96)), armed });
   }, { passive: false });
 
   window.addEventListener('touchend', function () {
-    if (!tracking) return;
-    if (armed) postMessage('refresh-current-frame');
-    else postMessage('pull-refresh-reset');
-    tracking = false;
-    armed = false;
-    pulling = false;
+    if (pulling) send(armed ? 'start' : 'reset');
+    reset();
   }, { passive: true });
 
-  window.addEventListener('touchcancel', resetPullState, { passive: true });
-
-  window.addEventListener('message', function (event) {
-    if (!event.data || event.data.type !== 'portal-refresh') return;
-    runRefresh();
-  });
+  window.addEventListener('touchcancel', function () {
+    if (pulling) send('reset');
+    reset();
+  }, { passive: true });
 })();

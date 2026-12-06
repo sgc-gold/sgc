@@ -6,6 +6,8 @@ self.addEventListener('activate',event=>event.waitUntil(
 ));
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
+  // Navigation responses are already no-store at the edge. Preserve the browser's frame destination.
+  if(event.request.mode==='navigate')return;
   if(url.origin!==self.location.origin||url.pathname.startsWith('/auth/'))return;
   event.respondWith(fetch(event.request,{cache:'no-store'}));
 });

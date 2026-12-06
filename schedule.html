@@ -485,25 +485,27 @@ body::before {
   </div>
 </div>
 
+<script src="portal-frame-bridge.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", async () => {
 
-  // ─── Data ───
-  const [apiRes, fallbackRes] = await Promise.all([
-    fetch("./api/exhibitions", { cache: "no-store" }).catch(() => null),
-    fetch("./data/exhibition.json")
-  ]);
-  const fallbackExhibitions = await fallbackRes.json();
-  const apiExhibitions = apiRes && apiRes.ok ? await apiRes.json() : [];
-  const exhibitions = [
-    ...fallbackExhibitions.filter(e => e.category !== "大黄金展"),
-    ...apiExhibitions
-  ];
+  async function loadEvents(signal) {
+    const [apiExhibitions, fallbackExhibitions] = await Promise.all([
+      portalRefreshJson("./api/exhibitions", signal).catch(error => {
+        if (signal) throw error;
+        return [];
+      }),
+      portalRefreshJson("./data/exhibition.json", signal)
+    ]);
+    return toEvents([
+      ...fallbackExhibitions.filter(e => e.category !== "大黄金展"),
+      ...apiExhibitions
+    ]);
+  }
 
-  // カテゴリのフィルタリング：クルーズ・出張販売を除外
-  const excluded = ["クルーズ", "出張販売"];
-
-  const events = exhibitions
+  function toEvents(exhibitions) {
+    const excluded = ["クルーズ", "出張販売"];
+    return exhibitions
     .filter(e => !excluded.includes(e.category))
     .map(e => {
       // 特別催事 → ミニ催事 に変換
@@ -528,6 +530,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         classNames: [`category-${category}`]
       };
     });
+  }
 
   // ─── Calendar ───
   const calendarEl = document.getElementById("calendar");
@@ -541,7 +544,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     },
     buttonText: { today: "今日", month: "月", week: "週", list: "一覧" },
     height: "auto",
-    events,
 
     eventClick(info) {
       info.jsEvent.preventDefault();
@@ -598,6 +600,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   calendar.render();
+  let eventSource;
+  function displayEvents(events) {
+    calendar.batchRendering(() => {
+      eventSource?.remove();
+      eventSource = calendar.addEventSource(events);
+    });
+    notifyHeight();
+  }
+  const initialEvents = loadEvents().then(displayEvents).catch(error => console.error('催事データの取得に失敗しました', error));
+  window.portalRefresh = async ({ signal }) => {
+    await initialEvents;
+    if (signal.aborted) throw signal.reason;
+    displayEvents(await loadEvents(signal));
+  };
 
   // ─── Close ───
   function closeModal() {
@@ -624,6 +640,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   setTimeout(notifyHeight, 500);
 });
 </script>
-<script src="portal-frame-bridge.js"></script>
 </body>
 </html>

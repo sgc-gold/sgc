@@ -545,6 +545,7 @@ header::after {
 
 </div>
 
+<script src="portal-frame-bridge.js"></script>
 <script>
 function notifyHeight() {
   const height = document.body.scrollHeight;
@@ -566,20 +567,20 @@ function formatChange(value, percent) {
   return parts.join(' / ');
 }
 
-async function loadSpotPrice(config) {
+async function loadSpotPrice(config, signal) {
   const panel = document.getElementById(config.panelId);
   const priceEl = document.getElementById(config.priceId);
   const sourceEl = document.getElementById(config.sourceId);
   const changeEl = document.getElementById(config.changeId);
 
   try {
-    const response = await fetch(config.url, { cache: 'no-store' });
-    const data = await response.json();
+    const data = await portalRefreshJson(config.url, signal);
 
-    if (!response.ok || typeof data.pricePerGramJpy !== 'number') {
+    if (typeof data.pricePerGramJpy !== 'number') {
       throw new Error(data.error || 'Invalid market data');
     }
 
+    panel.classList.remove('is-error');
     priceEl.textContent = numberFormatter.format(data.pricePerGramJpy);
     sourceEl.textContent = data.source ? `${data.source} · ${config.symbol}` : config.fallbackLabel;
 
@@ -589,6 +590,7 @@ async function loadSpotPrice(config) {
     if (data.change > 0 || data.changePercent > 0) changeEl.classList.add('positive');
     if (data.change < 0 || data.changePercent < 0) changeEl.classList.add('negative');
   } catch (error) {
+    if (signal) throw error;
     panel.classList.add('is-error');
     priceEl.textContent = '取得できません';
     sourceEl.textContent = 'チャートは表示を継続しています';
@@ -598,7 +600,7 @@ async function loadSpotPrice(config) {
   }
 }
 
-loadSpotPrice({
+const prices = [{
   panelId: 'goldSpotPanel',
   priceId: 'goldSpotPrice',
   sourceId: 'goldSpotSource',
@@ -606,8 +608,7 @@ loadSpotPrice({
   url: '/api/market/gold-jpy',
   symbol: 'XAU/JPY',
   fallbackLabel: 'XAU/JPY ÷ 31.1034768'
-});
-loadSpotPrice({
+}, {
   panelId: 'platinumSpotPanel',
   priceId: 'platinumSpotPrice',
   sourceId: 'platinumSpotSource',
@@ -615,8 +616,11 @@ loadSpotPrice({
   url: '/api/market/platinum-jpy',
   symbol: 'XPT/JPY',
   fallbackLabel: 'XPT/USD × USD/JPY ÷ 31.1034768'
-});
+}];
+prices.forEach(config => loadSpotPrice(config));
+window.portalRefresh = async ({ signal }) => {
+  await portalRefreshAll(prices.map(config => loadSpotPrice(config, signal)));
+};
 </script>
-<script src="portal-frame-bridge.js"></script>
 </body>
 </html>

@@ -330,6 +330,7 @@
   </div>
 </div>
 
+<script src="portal-frame-bridge.js"></script>
 <script>
   function notifyHeight() {
     parent.postMessage({ type: 'resize-iframe', height: document.body.scrollHeight }, '*');
@@ -339,6 +340,8 @@
   const KEYWORDS    = ['大黄金展', '池水雄一', '黄金泥棒'];
   const MAX_RESULTS = 6;
   const nextPageTokens = {};
+  const pagesLoaded = {};
+  let videoRequestInFlight = false;
 
   // ISO 8601 duration（PT1M30S など）を秒数に変換
   function parseDurationSec(iso) {
@@ -350,7 +353,7 @@
   }
 
   // ─── Fetch ───
-  async function fetchVideos(keyword, pageToken = '') {
+  async function fetchVideos(keyword, pageToken = '', signal) {
     // ① 検索
     const searchUrl = new URL('https://www.googleapis.com/youtube/v3/search');
     searchUrl.search = new URLSearchParams({
@@ -362,13 +365,12 @@
       key: API_KEY,
       ...(pageToken ? { pageToken } : {})
     });
-    const searchRes  = await fetch(searchUrl);
-    const searchData = await searchRes.json();
+    const searchData = await portalRefreshJson(searchUrl, signal);
     if (searchData.error) throw new Error(searchData.error.message);
-    nextPageTokens[keyword] = searchData.nextPageToken || null;
+    const nextPage = searchData.nextPageToken || null;
 
     const items = searchData.items || [];
-    if (items.length === 0) return [];
+    if (items.length === 0) return { videos: [], nextPage };
 
     // ② duration取得（videos.list）
     const ids = items.map(it => it.id.videoId).join(',');
@@ -378,15 +380,14 @@
       id: ids,
       key: API_KEY
     });
-    const detailRes  = await fetch(detailUrl);
-    const detailData = await detailRes.json();
+    const detailData = await portalRefreshJson(detailUrl, signal);
     const durMap = {};
     (detailData.items || []).forEach(v => {
       durMap[v.id] = parseDurationSec(v.contentDetails.duration);
     });
 
     // ③ 20秒未満を除外
-    return items.filter(it => (durMap[it.id.videoId] || 0) >= 20);
+    return { videos: items.filter(it => (durMap[it.id.videoId] || 0) >= 20), nextPage };
   }
 
   // ─── Render cards ───
@@ -433,7 +434,10 @@
 
     let videos;
     try {
-      videos = await fetchVideos(keyword, append ? nextPageTokens[keyword] : '');
+      const batch = await fetchVideos(keyword, append ? nextPageTokens[keyword] : '');
+      videos = batch.videos;
+      nextPageTokens[keyword] = batch.nextPage;
+      pagesLoaded[keyword] = append ? (pagesLoaded[keyword] || 1) + 1 : 1;
     } catch(e) {
       gridEl.innerHTML = `<div class="msg-box">動画の取得に失敗しました。<br><small>${escHtml(e.message)}</small></div>`;
       notifyHeight();
@@ -446,13 +450,16 @@
       return;
     }
 
+    appendVideoCards(gridEl, videos);
+    notifyHeight();
+  }
+
+  function appendVideoCards(gridEl, videos) {
     videos.forEach((item, i) => {
       const card = createCard(item);
       card.style.animationDelay = `${i * 0.04}s`;
       gridEl.appendChild(card);
     });
-
-    notifyHeight();
   }
 
   // ─── Build load-more button ───
@@ -469,10 +476,14 @@
           さらに読み込む
         </button>`;
       div.querySelector('button').onclick = async () => {
+        if (videoRequestInFlight) return;
+        videoRequestInFlight = true;
         div.remove();
-        await renderVideos(keyword, gridEl, true);
-        buildLoadMore(keyword, gridEl, wrapEl);
-        notifyHeight();
+        try {
+          await renderVideos(keyword, gridEl, true);
+          buildLoadMore(keyword, gridEl, wrapEl);
+          notifyHeight();
+        } finally { videoRequestInFlight = false; }
       };
       wrapEl.appendChild(div);
     }
@@ -528,9 +539,37 @@
   window.addEventListener('load', notifyHeight);
   window.addEventListener('resize', notifyHeight);
 
-  window.portalRefresh = loadAllVideos;
-  loadAllVideos();
+  async function refreshVideos({ signal }) {
+    if (videoRequestInFlight) throw new Error('Video data is already loading');
+    videoRequestInFlight = true;
+    try {
+      const batches = await portalRefreshAll(KEYWORDS.map(async keyword => {
+        const videos = [];
+        let nextPage = '';
+        for (let page = 0; page < (pagesLoaded[keyword] || 1); page++) {
+          const batch = await fetchVideos(keyword, nextPage, signal);
+          videos.push(...batch.videos);
+          nextPage = batch.nextPage;
+          if (!nextPage) break;
+        }
+        return { keyword, videos, nextPage };
+      }));
+      if (signal.aborted) throw signal.reason;
+      batches.forEach(({ keyword, videos, nextPage }) => {
+        const grid = document.getElementById('grid-' + escId(keyword));
+        nextPageTokens[keyword] = nextPage;
+        grid.replaceChildren();
+        if (videos.length) appendVideoCards(grid, videos);
+        else grid.innerHTML = '<div class="msg-box">該当する動画が見つかりませんでした。</div>';
+        buildLoadMore(keyword, grid, grid.parentElement);
+      });
+      notifyHeight();
+    } finally { videoRequestInFlight = false; }
+  }
+
+  window.portalRefresh = refreshVideos;
+  videoRequestInFlight = true;
+  loadAllVideos().finally(() => { videoRequestInFlight = false; });
 </script>
-<script src="portal-frame-bridge.js"></script>
 </body>
 </html>

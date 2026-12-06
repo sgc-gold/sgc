@@ -286,16 +286,25 @@
     font-size: 0.72rem; color: rgba(232,212,154,0.7);
     letter-spacing: 0.1em; font-family: 'DM Sans', sans-serif;
   }
+  #frame-loading.failed .frame-spinner { display: none; }
+  #frame-loading.failed .frame-loading-text { font-size: 1rem; color: #fff; }
+  .frame-retry:not([hidden]) {
+    display: inline-flex; align-items: center; min-height: 44px;
+    padding: 0 16px; border-radius: 4px; background: #fff; color: var(--green-dk);
+    font-weight: 600; pointer-events: auto;
+  }
 
   #pull-refresh-indicator {
     position: absolute;
-    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    top: calc(var(--header-h) + var(--safe-top) + 8px);
     left: 50%;
     z-index: 70;
     transform: translate(-50%, -54px) scale(0.96);
     opacity: 0;
     pointer-events: none;
     display: inline-flex;
+    width: max-content;
+    max-width: calc(100% - 24px);
     align-items: center;
     gap: 8px;
     min-height: 36px;
@@ -312,7 +321,12 @@
   #pull-refresh-indicator.ready .pull-refresh-icon { transform: rotate(180deg); }
   #pull-refresh-indicator.refreshing .pull-refresh-icon { animation: fl-spin 0.75s linear infinite; }
   .pull-refresh-icon { width: 14px; height: 14px; transition: transform 0.18s ease; flex-shrink: 0; }
-  .pull-refresh-text { font-size: 0.68rem; letter-spacing: 0.08em; white-space: nowrap; }
+  #pull-refresh-login:not([hidden]) {
+    display: inline-flex; align-items: center; min-height: 44px;
+    flex-shrink: 0; padding: 0 8px; color: #fff; pointer-events: auto;
+    font-size: 0.875rem; white-space: nowrap;
+  }
+  .pull-refresh-text { font-size: 0.8125rem; }
 
   /* ─── Overlay ─── */
   #overlay { display: none; position: fixed; inset: 0; z-index: 250; background: rgba(0,0,0,0.5); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
@@ -716,18 +730,20 @@
         <span class="migration-copy-status" id="migration-copy-status" aria-live="polite"></span>
       </div>
     </section>
-    <iframe id="main-frame" src="main.html" scrolling="yes" allowtransparency="true"></iframe>
+    <iframe id="main-frame" title="ポータルのコンテンツ" scrolling="yes" allowtransparency="true"></iframe>
     <!-- ページ読み込み中オーバーレイ -->
     <div id="frame-loading">
-      <div class="frame-spinner"></div>
-      <div class="frame-loading-text">読み込み中…</div>
+      <div class="frame-spinner" aria-hidden="true"></div>
+      <div class="frame-loading-text" role="status">読み込み中…</div>
+      <a class="frame-retry" href="./" hidden>ホームを開き直す</a>
     </div>
   </div>
 
   <!-- ─── Bottom nav (mobile only) ─── -->
-    <div id="pull-refresh-indicator" aria-hidden="true">
-      <svg class="pull-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="6 9 12 15 18 9"/></svg>
-      <span class="pull-refresh-text" id="pull-refresh-text">下に引いて更新</span>
+    <div id="pull-refresh-indicator">
+      <svg class="pull-refresh-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2.3"><polyline points="6 9 12 15 18 9"/></svg>
+      <span class="pull-refresh-text" id="pull-refresh-text" role="status"></span>
+      <a id="pull-refresh-login" href="./" hidden>ログイン画面へ</a>
     </div>
 
   <nav id="bottom-nav">
@@ -974,20 +990,17 @@ document.addEventListener('touchmove', function(e) {
 // ────────────────────────────────────
 var frame = document.getElementById('main-frame');
 var frameLoading = document.getElementById('frame-loading');
+var frameLoadingText = frameLoading.querySelector('.frame-loading-text');
+var frameRetry = frameLoading.querySelector('.frame-retry');
+var frameLoadingTimer;
 var pullRefreshIndicator = document.getElementById('pull-refresh-indicator');
 var pullRefreshText = document.getElementById('pull-refresh-text');
-var pullRefreshInFlight = false;
-var pullRefreshTimer = null;
+var pullRefreshLogin = document.getElementById('pull-refresh-login');
+var pullRefresh = null;
+var pullRefreshStatusTimer;
+var portalPages = new Set(['main.html', 'price.html', 'market.html', 'coin.html', 'diamond.html',
+  'gemstone.html', 'schedule.html', 'contacts.html', 'news.html', 'youtube.html', 'register.html']);
 var headerPull = { tracking: false, armed: false, pulling: false, startX: 0, startY: 0 };
-
-function isGasUrl(url) {
-  try {
-    var u = new URL(url, window.location.href);
-    return u.hostname === 'script.google.com' || u.hostname === 'script.googleusercontent.com';
-  } catch (err) {
-    return false;
-  }
-}
 
 function isStaticFrameUrl(url) {
   try {
@@ -998,83 +1011,128 @@ function isStaticFrameUrl(url) {
   }
 }
 
-function staticRefreshUrl(url) {
-  var u = new URL(url, window.location.href);
-  u.searchParams.set('__refresh', Date.now().toString());
-  return u.href;
-}
-
-function setPullIndicator(progress, armed, refreshing) {
-  if (!pullRefreshIndicator || !pullRefreshText) return;
-  var show = refreshing || progress > 0;
+function setPullIndicator(progress, armed, refreshing, message) {
+  var show = refreshing || progress > 0 || !!message;
   pullRefreshIndicator.classList.toggle('show', show);
   pullRefreshIndicator.classList.toggle('ready', !!armed && !refreshing);
   pullRefreshIndicator.classList.toggle('refreshing', !!refreshing);
-  if (refreshing) pullRefreshText.textContent = '更新中';
-  else pullRefreshText.textContent = armed ? '離して更新' : '下に引いて更新';
+  pullRefreshText.textContent = message || (refreshing ? '更新中' : armed ? '離して更新' : show ? '下に引いて更新' : '');
 }
 
 function resetPullIndicator() {
-  if (pullRefreshInFlight) return;
+  if (pullRefresh) return;
+  clearTimeout(pullRefreshStatusTimer);
+  pullRefreshLogin.hidden = true;
   setPullIndicator(0, false, false);
 }
 
-function finishPullRefresh() {
-  pullRefreshInFlight = false;
-  if (pullRefreshTimer) {
-    clearTimeout(pullRefreshTimer);
-    pullRefreshTimer = null;
-  }
-  setPullIndicator(0, false, false);
-  hideFrameLoading();
+function cancelPullRefresh() {
+  if (pullRefresh) pullRefresh.abort();
+  pullRefresh = null;
+  resetPullIndicator();
 }
 
-function reloadCurrentFrame() {
-  if (!frame || !frame.src) return;
-  if (isGasUrl(frame.src)) {
-    frame.src = frame.src;
-    return;
-  }
-  if (isStaticFrameUrl(frame.src)) {
-    frame.src = staticRefreshUrl(frame.src);
-    return;
-  }
-  frame.src = frame.src;
+function currentPageEntry(frameDocument) {
+  var page = new URL(frameDocument ? frameDocument.URL : frame.src, location.href).pathname.split('/').pop();
+  if (portalPages.has(page + '.html')) page += '.html';
+  var entry = new URL('./', location.href);
+  if (portalPages.has(page) && page !== 'main.html') entry.searchParams.set('page', page);
+  return entry.href;
 }
 
-function refreshCurrentFrame() {
-  if (pullRefreshInFlight || !frame) return;
-  pullRefreshInFlight = true;
-  setPullIndicator(1, true, true);
-  if (isStaticFrameUrl(frame.src)) {
-    try {
-      frame.contentWindow.postMessage({ type: 'portal-refresh' }, window.location.origin);
-    } catch (err) {
-      reloadCurrentFrame();
+async function refreshCurrentFrame() {
+  if (pullRefresh) return;
+  resetPullIndicator();
+  if (frameLoading.classList.contains('show')) return;
+  var frameDocument = frame.contentDocument;
+  var refresh = frameDocument && frame.contentWindow.portalRefresh;
+  if (typeof refresh !== 'function') {
+    setPullIndicator(0, false, false, 'この画面は引っ張って更新できません');
+    pullRefreshStatusTimer = setTimeout(resetPullIndicator, 3500);
+    return;
+  }
+  var request = new AbortController();
+  pullRefresh = request;
+  var timeout = setTimeout(function() { request.abort(); }, 20000);
+  setPullIndicator(1, false, true);
+  var result;
+  try {
+    var session = await fetch('api/session', { cache: 'no-store', signal: request.signal });
+    if (session.status === 401) {
+      result = 'ログインが必要です';
+    } else {
+      if (!session.ok) throw new Error('Session check failed');
+      if (pullRefresh !== request || frame.contentDocument !== frameDocument) return;
+      await refresh({ signal: request.signal });
+      if (request.signal.aborted) throw request.signal.reason;
+      result = '更新しました';
     }
-    pullRefreshTimer = setTimeout(function() {
-      reloadCurrentFrame();
-    }, 1400);
-  } else {
-    window.showFrameLoading();
-    reloadCurrentFrame();
-    pullRefreshTimer = setTimeout(finishPullRefresh, 2500);
+  } catch (error) {
+    result = error?.status === 401 ? 'ログインが必要です' : '更新できませんでした。もう一度お試しください。';
+  } finally {
+    clearTimeout(timeout);
+    if (pullRefresh === request) {
+      pullRefresh = null;
+      if (frame.contentDocument === frameDocument && result) {
+        setPullIndicator(0, false, false, result);
+        if (result === 'ログインが必要です') {
+          pullRefreshLogin.href = currentPageEntry(frameDocument);
+          pullRefreshLogin.hidden = false;
+        } else {
+          pullRefreshStatusTimer = setTimeout(resetPullIndicator, 3500);
+        }
+      } else {
+        resetPullIndicator();
+      }
+    }
   }
 }
 
 // ローディングオーバーレイの表示（子フレームからも呼べるよう window に公開）
 window.showFrameLoading = function() {
-  if (frameLoading) frameLoading.classList.add('show');
+  cancelPullRefresh();
+  clearTimeout(frameLoadingTimer);
+  frameLoadingText.textContent = '読み込み中…';
+  frameLoading.classList.remove('failed');
+  frameRetry.hidden = true;
+  frameLoading.classList.add('show');
+  frameLoadingTimer = setTimeout(function() {
+    showFrameFailure('読み込みが完了していません。');
+  }, 12000);
 };
 function hideFrameLoading() {
-  if (frameLoading) frameLoading.classList.remove('show');
+  clearTimeout(frameLoadingTimer);
+  frameLoading.classList.remove('show');
+}
+function showFrameFailure(message) {
+  clearTimeout(frameLoadingTimer);
+  frameLoadingText.textContent = message;
+  frameLoading.classList.add('show', 'failed');
+  frameRetry.hidden = false;
 }
 
 // iframeのロード完了でオーバーレイを消す
 frame.addEventListener('load', function() {
-  hideFrameLoading();
-  if (pullRefreshInFlight) finishPullRefresh();
+  var loadedDocument = frame.contentDocument;
+  if (loadedDocument && loadedDocument.URL === 'about:blank') return;
+  cancelPullRefresh();
+  if (isStaticFrameUrl(frame.src) && !loadedDocument) {
+    showFrameFailure('ページを読み込めませんでした。');
+  } else {
+    hideFrameLoading();
+  }
 });
+var restoredPage = new URL(location.href).searchParams.get('page');
+window.showFrameLoading();
+if (portalPages.has(restoredPage)) {
+  var currentLinks = document.querySelectorAll('#sidebar [onclick], #bottom-nav [onclick]');
+  currentLinks.forEach(function(link) {
+    link.classList.toggle('active', link.getAttribute('onclick').startsWith("navigate('" + restoredPage + "',"));
+  });
+  frame.src = restoredPage;
+} else {
+  frame.src = 'main.html';
+}
 
 function navigate(url, el) {
   if (!url || url === '#') return;
@@ -1091,8 +1149,10 @@ function navigate(url, el) {
   var header = document.getElementById('app-header');
   if (!header) return;
   header.addEventListener('touchstart', function(e) {
-    if (window.innerWidth >= 900 || pullRefreshInFlight) return;
+    if (window.innerWidth >= 900 || pullRefresh || e.target.closest('button, a, input, select')) return;
     if (!e.touches || e.touches.length !== 1) return;
+    var content = frame.contentDocument;
+    if (content && Math.max(content.documentElement.scrollTop, content.body?.scrollTop || 0) > 2) return;
     headerPull.tracking = true;
     headerPull.armed = false;
     headerPull.pulling = false;
@@ -1242,16 +1302,20 @@ if ('serviceWorker' in navigator) {
         setInterval(function() { reg.update(); }, 30 * 60 * 1000);
       })
       .catch(function(err) { console.log('SW registration failed:', err); });
-    // SW更新後のリロード
     navigator.serviceWorker.addEventListener('controllerchange', function() {
-      window.location.reload();
+      document.getElementById('sw-update-bar').classList.remove('show');
     });
   });
 }
 function applyUpdate() {
   document.getElementById('sw-update-bar').classList.remove('show');
   if (swRegistration && swRegistration.waiting) {
+    navigator.serviceWorker.addEventListener('controllerchange', function() {
+      location.assign(currentPageEntry(frame.contentDocument));
+    }, { once: true });
     swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+  } else {
+    location.assign(currentPageEntry(frame.contentDocument));
   }
 }
 
@@ -1323,19 +1387,19 @@ function applyUpdate() {
 //  iframe メッセージ処理
 // ────────────────────────────────────
 window.addEventListener('message', function(e) {
-  if (!e.data || !e.data.type) return;
+  if (typeof e.data?.type !== 'string') return;
   var BASE = 'https://script.google.com/macros/s/AKfycbyf2YPwoPW7dM6OMrK9OyxCJkGXeAa883HcQe6Atz982MHyqF8iobXqGSGFjULebLRp/exec';
-  if (e.data.type === 'pull-refresh-progress') {
-    setPullIndicator(Math.max(0, Math.min(1, e.data.progress || 0)), !!e.data.armed, false);
-  }
-  if (e.data.type === 'pull-refresh-reset') {
-    resetPullIndicator();
-  }
-  if (e.data.type === 'refresh-current-frame') {
-    refreshCurrentFrame();
-  }
-  if (e.data.type === 'pull-refresh-done') {
-    finishPullRefresh();
+  if (e.data.type.startsWith('pull-refresh-')) {
+    if (e.source !== frame.contentWindow || e.origin !== location.origin || pullRefresh) return;
+    if (frameLoading.classList.contains('show')) return;
+    if (e.data.type === 'pull-refresh-progress') {
+      pullRefreshLogin.hidden = true;
+      clearTimeout(pullRefreshStatusTimer);
+      setPullIndicator(Math.max(0, Math.min(1, e.data.progress || 0)), !!e.data.armed, false);
+    }
+    if (e.data.type === 'pull-refresh-reset') resetPullIndicator();
+    if (e.data.type === 'pull-refresh-start') refreshCurrentFrame();
+    return;
   }
   if (e.data.type === 'go-page') { frame.src = BASE + '?page=' + e.data.page; }
   if (e.data.type === 'go-back') { frame.src = BASE + '?page=ginza'; }
