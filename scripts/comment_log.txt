@@ -2099,3 +2099,20 @@ FOMC前の通常取引では、ドル安や米11月の中古住宅販売件数�
 米国株式市場ではAI関連株を中心に売りが広がり、リスク回避の動きも強まりました。
 金相場は一時下げ幅を拡大し、約1カ月ぶりの大幅安に。
 インフレ鈍化を示すCPIの結果も買い材料とはならず、FOMCで示されたタカ派的な金利見通しとドル高が売りを主導したと考えられます。
+[2026-12-12 09:34:34] today: 2026-12-12
+[2026-12-12 09:34:34] [attempt 1] starting immediately.
+[2026-12-12 09:34:37] [attempt 1] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1797035674', 'status_code': 200, 'date': 'Sat, 12 Dec 2026 00:34:37 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-12 09:34:38] [attempt 1] time_text: 投稿日時｜ 2026年12月11日（金） 09:02
+[2026-12-12 09:34:38] [attempt 1] parsed comment_date: 2026年12月11日
+[2026-12-12 09:34:38] WARNING: [attempt 1] Nanboya comment is not for today: 2026-12-11 != 2026-12-12
+[2026-12-12 09:34:38] [attempt 2] waiting 33s before retry.
+[2026-12-12 09:35:14] [attempt 2] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1797035711', 'status_code': 200, 'date': 'Sat, 12 Dec 2026 00:35:13 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-12 09:35:14] [attempt 2] time_text: 投稿日時｜ 2026年12月11日（金） 09:02
+[2026-12-12 09:35:14] [attempt 2] parsed comment_date: 2026年12月11日
+[2026-12-12 09:35:14] WARNING: [attempt 2] Nanboya comment is not for today: 2026-12-11 != 2026-12-12
+[2026-12-12 09:35:14] [attempt 3] waiting 91s before retry.
+[2026-12-12 09:36:48] [attempt 3] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1797035805', 'status_code': 200, 'date': 'Sat, 12 Dec 2026 00:36:48 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-12 09:36:48] [attempt 3] time_text: 投稿日時｜ 2026年12月11日（金） 09:02
+[2026-12-12 09:36:48] [attempt 3] parsed comment_date: 2026年12月11日
+[2026-12-12 09:36:48] WARNING: [attempt 3] Nanboya comment is not for today: 2026-12-11 != 2026-12-12
+[2026-12-12 09:36:48] WARNING: Nanboya comment could not be fetched. Wrote empty comment.txt and continuing.
