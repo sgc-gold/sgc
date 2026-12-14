@@ -2116,3 +2116,18 @@ FOMC前の通常取引では、ドル安や米11月の中古住宅販売件数�
 [2026-12-12 09:36:48] [attempt 3] parsed comment_date: 2026年12月11日
 [2026-12-12 09:36:48] WARNING: [attempt 3] Nanboya comment is not for today: 2026-12-11 != 2026-12-12
 [2026-12-12 09:36:48] WARNING: Nanboya comment could not be fetched. Wrote empty comment.txt and continuing.
+[2026-12-14 09:35:24] today: 2026-12-14
+[2026-12-14 09:35:24] [attempt 1] starting immediately.
+[2026-12-14 09:35:26] [attempt 1] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1797208524', 'status_code': 200, 'date': 'Mon, 14 Dec 2026 00:35:26 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-14 09:35:26] [attempt 1] time_text: 投稿日時｜ 2026年12月14日（月） 09:04
+[2026-12-14 09:35:26] [attempt 1] parsed comment_date: 2026年12月14日
+[2026-12-14 09:35:26] comment saved.
+[2026-12-14 09:35:26] comment body:
+2026年12月11日（金）のNY金先物は続落となりました。
+米連邦公開市場委員会（FOMC）で示された来年以降の追加利上げ見通しが引き続き意識されるなか、アジア株式市場ではAI・半導体関連株を中心に売りが広がり、金相場も一時大きく下落。
+その後、原油価格の急落によってインフレ懸念が和らぎ、米長期金利が低下すると、金には買い戻しが入りました。
+外国為替市場でドル高が一服したことも支援材料となり、一時は前日比プラス圏まで回復。
+しかし、米リッチモンド連銀のバーキン総裁やシカゴ連銀のグールズビー総裁がインフレ圧力の根強さを指摘し、金融引き締め継続への警戒感が改めて強まりました。
+ドル買いが優勢となったことで、金相場は再びマイナス圏に転じました。
+米国株式市場では前日の大幅安からAI関連株が持ち直し、ナスダック総合指数は反発。
+金相場は序盤の下落幅を大きく縮小したものの、追加利上げ観測が重しとなっています。
