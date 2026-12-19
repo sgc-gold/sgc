@@ -2176,3 +2176,20 @@ FOMC前の通常取引では、ドル安や米11月の中古住宅販売件数�
 米景気の減速を示唆する内容を受け、一時はドル売りが優勢に。
 しかし、原油価格の大幅上昇や米国債買いの後退によって米長期金利が上昇すると、ドル買いが再び強まり、金相場は約2週間ぶりの安値まで下落しました。
 弱い米経済指標への反応は一時的にとどまり、金融引き締めへの警戒を背景とした米金利とドルの持ち直しが、売りを促したと考えられます。
+[2026-12-19 09:32:52] today: 2026-12-19
+[2026-12-19 09:32:52] [attempt 1] starting immediately.
+[2026-12-19 09:32:56] [attempt 1] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1797640372', 'status_code': 200, 'date': 'Sat, 19 Dec 2026 00:32:55 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-19 09:32:56] [attempt 1] time_text: 投稿日時｜ 2026年12月18日（金） 09:06
+[2026-12-19 09:32:56] [attempt 1] parsed comment_date: 2026年12月18日
+[2026-12-19 09:32:56] WARNING: [attempt 1] Nanboya comment is not for today: 2026-12-18 != 2026-12-19
+[2026-12-19 09:32:56] [attempt 2] waiting 36s before retry.
+[2026-12-19 09:33:35] [attempt 2] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1797640412', 'status_code': 200, 'date': 'Sat, 19 Dec 2026 00:33:34 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-19 09:33:35] [attempt 2] time_text: 投稿日時｜ 2026年12月18日（金） 09:06
+[2026-12-19 09:33:35] [attempt 2] parsed comment_date: 2026年12月18日
+[2026-12-19 09:33:35] WARNING: [attempt 2] Nanboya comment is not for today: 2026-12-18 != 2026-12-19
+[2026-12-19 09:33:35] [attempt 3] waiting 80s before retry.
+[2026-12-19 09:34:58] [attempt 3] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1797640495', 'status_code': 200, 'date': 'Sat, 19 Dec 2026 00:34:58 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-19 09:34:58] [attempt 3] time_text: 投稿日時｜ 2026年12月18日（金） 09:06
+[2026-12-19 09:34:58] [attempt 3] parsed comment_date: 2026年12月18日
+[2026-12-19 09:34:58] WARNING: [attempt 3] Nanboya comment is not for today: 2026-12-18 != 2026-12-19
+[2026-12-19 09:34:58] WARNING: Nanboya comment could not be fetched. Wrote empty comment.txt and continuing.
