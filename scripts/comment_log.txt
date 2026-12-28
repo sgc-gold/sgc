@@ -2281,3 +2281,17 @@ FOMC前の通常取引では、ドル安や米11月の中古住宅販売件数�
 [2026-12-26 09:35:11] [attempt 3] parsed comment_date: 2026年12月25日
 [2026-12-26 09:35:11] WARNING: [attempt 3] Nanboya comment is not for today: 2026-12-25 != 2026-12-26
 [2026-12-26 09:35:11] WARNING: Nanboya comment could not be fetched. Wrote empty comment.txt and continuing.
+[2026-12-28 09:35:34] today: 2026-12-28
+[2026-12-28 09:35:34] [attempt 1] starting immediately.
+[2026-12-28 09:35:36] [attempt 1] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1798418134', 'status_code': 200, 'date': 'Mon, 28 Dec 2026 00:35:35 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-28 09:35:36] [attempt 1] time_text: 投稿日時｜ 2026年12月28日（月） 09:02
+[2026-12-28 09:35:36] [attempt 1] parsed comment_date: 2026年12月28日
+[2026-12-28 09:35:36] comment saved.
+[2026-12-28 09:35:36] comment body:
+2026年12月25日（金）のNY金先物はクリスマスの祝日のため休場となりました。
+欧米の主要な株式・債券市場や原油先物市場も休場となり、金融市場全体で閑散とした取引が続きました。
+国内では、この日発表された12月の東京都区部消費者物価指数（CPI）が、生鮮食品を除くコア指数で前年同月比3.1％上昇し、約1年半ぶりの高い伸びを記録。
+日銀の追加利上げを意識させる内容でしたが、市場予想は下回りました。
+外国為替市場ではドル円相場が一時1ドル＝162円台に乗せたものの、その後は161円台後半でもみ合う展開に。
+東京株式市場ではAI・半導体関連株を中心に売りが出て、日経平均株価は反落しました。
+海外の金先物市場が休場となるなか、国内の金価格に関わる主な材料は為替動向でしたが、ドル円にも大きな変動はみられませんでした。
