@@ -1,23 +1,23 @@
 {
-  "update_time": "2026年12月28日 09:30公表（日本時間）",
+  "update_time": "2026年12月29日 09:30公表（日本時間）",
   "prices": {
     "GOLD": {
-      "buy": "20476",
+      "buy": "20456",
       "buy_diff": "-20",
-      "retail": "21025",
+      "retail": "21005",
       "retail_diff": "-20"
     },
     "PLATINUM": {
-      "buy": "7658",
-      "buy_diff": "-25",
-      "retail": "8207",
-      "retail_diff": "-25"
+      "buy": "7696",
+      "buy_diff": "+38",
+      "retail": "8245",
+      "retail_diff": "+38"
     },
     "SILVER": {
-      "buy": "227.7",
-      "buy_diff": "+1.21",
-      "retail": "260.7",
-      "retail_diff": "+1.21"
+      "buy": "225.72",
+      "buy_diff": "-1.98",
+      "retail": "258.72",
+      "retail_diff": "-1.98"
     }
   }
 }
