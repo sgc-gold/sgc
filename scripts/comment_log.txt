@@ -2295,3 +2295,20 @@ FOMC前の通常取引では、ドル安や米11月の中古住宅販売件数�
 外国為替市場ではドル円相場が一時1ドル＝162円台に乗せたものの、その後は161円台後半でもみ合う展開に。
 東京株式市場ではAI・半導体関連株を中心に売りが出て、日経平均株価は反落しました。
 海外の金先物市場が休場となるなか、国内の金価格に関わる主な材料は為替動向でしたが、ドル円にも大きな変動はみられませんでした。
+[2026-12-29 09:32:55] today: 2026-12-29
+[2026-12-29 09:32:55] [attempt 1] starting immediately.
+[2026-12-29 09:32:58] [attempt 1] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1798504375', 'status_code': 200, 'date': 'Tue, 29 Dec 2026 00:32:58 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-29 09:32:58] [attempt 1] time_text: 投稿日時｜ 2026年12月28日（月） 09:02
+[2026-12-29 09:32:58] [attempt 1] parsed comment_date: 2026年12月28日
+[2026-12-29 09:32:58] WARNING: [attempt 1] Nanboya comment is not for today: 2026-12-28 != 2026-12-29
+[2026-12-29 09:32:58] [attempt 2] waiting 26s before retry.
+[2026-12-29 09:33:27] [attempt 2] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1798504404', 'status_code': 200, 'date': 'Tue, 29 Dec 2026 00:33:26 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-29 09:33:27] [attempt 2] time_text: 投稿日時｜ 2026年12月28日（月） 09:02
+[2026-12-29 09:33:27] [attempt 2] parsed comment_date: 2026年12月28日
+[2026-12-29 09:33:27] WARNING: [attempt 2] Nanboya comment is not for today: 2026-12-28 != 2026-12-29
+[2026-12-29 09:33:27] [attempt 3] waiting 88s before retry.
+[2026-12-29 09:34:57] [attempt 3] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1798504495', 'status_code': 200, 'date': 'Tue, 29 Dec 2026 00:34:57 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2026-12-29 09:34:58] [attempt 3] time_text: 投稿日時｜ 2026年12月28日（月） 09:02
+[2026-12-29 09:34:58] [attempt 3] parsed comment_date: 2026年12月28日
+[2026-12-29 09:34:58] WARNING: [attempt 3] Nanboya comment is not for today: 2026-12-28 != 2026-12-29
+[2026-12-29 09:34:58] WARNING: Nanboya comment could not be fetched. Wrote empty comment.txt and continuing.
