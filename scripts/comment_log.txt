@@ -2329,3 +2329,20 @@ FOMC前の通常取引では、ドル安や米11月の中古住宅販売件数�
 [2026-12-30 09:36:36] [attempt 3] parsed comment_date: 2026年12月28日
 [2026-12-30 09:36:36] WARNING: [attempt 3] Nanboya comment is not for today: 2026-12-28 != 2026-12-30
 [2026-12-30 09:36:36] WARNING: Nanboya comment could not be fetched. Wrote empty comment.txt and continuing.
+[2027-01-02 09:34:31] today: 2027-01-02
+[2027-01-02 09:34:31] [attempt 1] starting immediately.
+[2027-01-02 09:34:33] [attempt 1] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1798850071', 'status_code': 200, 'date': 'Sat, 02 Jan 2027 00:34:32 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2027-01-02 09:34:33] [attempt 1] time_text: 投稿日時｜ 2026年12月28日（月） 09:02
+[2027-01-02 09:34:33] [attempt 1] parsed comment_date: 2026年12月28日
+[2027-01-02 09:34:33] WARNING: [attempt 1] Nanboya comment is not for today: 2026-12-28 != 2027-01-02
+[2027-01-02 09:34:33] [attempt 2] waiting 40s before retry.
+[2027-01-02 09:35:15] [attempt 2] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1798850113', 'status_code': 200, 'date': 'Sat, 02 Jan 2027 00:35:15 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2027-01-02 09:35:15] [attempt 2] time_text: 投稿日時｜ 2026年12月28日（月） 09:02
+[2027-01-02 09:35:15] [attempt 2] parsed comment_date: 2026年12月28日
+[2027-01-02 09:35:15] WARNING: [attempt 2] Nanboya comment is not for today: 2026-12-28 != 2027-01-02
+[2027-01-02 09:35:15] [attempt 3] waiting 86s before retry.
+[2027-01-02 09:36:43] [attempt 3] fetch_comment: {'url': 'https://nanboya.com/gold-kaitori/souba/?cb=1798850201', 'status_code': 200, 'date': 'Sat, 02 Jan 2027 00:36:43 GMT', 'x_cache': 'Miss from cloudfront', 'age': '', 'server': 'secret', 'content_type': 'text/html; charset=UTF-8'}
+[2027-01-02 09:36:43] [attempt 3] time_text: 投稿日時｜ 2026年12月28日（月） 09:02
+[2027-01-02 09:36:43] [attempt 3] parsed comment_date: 2026年12月28日
+[2027-01-02 09:36:43] WARNING: [attempt 3] Nanboya comment is not for today: 2026-12-28 != 2027-01-02
+[2027-01-02 09:36:43] WARNING: Nanboya comment could not be fetched. Wrote empty comment.txt and continuing.
